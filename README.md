@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="MobileLinux/app/src/main/res/drawable/ic_app_logo.png" alt="AnLix Logo" width="180" height="180" />
+  <img src="AnLix/app/src/main/res/drawable/ic_app_logo.png" alt="AnLix Logo" width="180" height="180" />
 
   # AnLix
 
@@ -79,7 +79,7 @@ graph TD
     H --> I[Bash / APT / Python / Node / GCC / XFCE4 / Jupyter]
 ```
 
-More technical details, release checklists, and Android configuration notes live in [`MobileLinux/README.md`](MobileLinux/README.md) and [`MobileLinux/docs/`](MobileLinux/docs/).
+More technical details, release checklists, and Android configuration notes live in [`AnLix/README.md`](AnLix/README.md) and [`AnLix/docs/`](AnLix/docs/).
 
 ---
 
@@ -96,7 +96,7 @@ More technical details, release checklists, and Android configuration notes live
 git clone https://github.com/udoymistry2024/AnLix.git
 cd AnLix
 git lfs pull
-cd MobileLinux
+cd AnLix
 
 # Debug APK + unit tests
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
@@ -113,7 +113,7 @@ export ML_KEY_ALIAS=anlix
 
 ## Migration from MobileLinux
 
-AnLix uses the application ID `com.anlix.shell` (replacing `com.mobilelinux` and `com.mobilelinux.shell`), so it installs alongside older MobileLinux builds rather than updating in place. See [`MobileLinux/docs/MIGRATION-2.0.md`](MobileLinux/docs/MIGRATION-2.0.md) for workspace export/import instructions.
+AnLix uses the application ID `com.anlix.shell` (replacing `com.mobilelinux` and `com.mobilelinux.shell`), so it installs alongside older MobileLinux builds rather than updating in place. See [`AnLix/docs/MIGRATION-2.0.md`](AnLix/docs/MIGRATION-2.0.md) for workspace export/import instructions.
 
 ---
 

@@ -123,7 +123,7 @@ gradle.taskGraph.whenReady {
 }
 
 // Every successful signed release build leaves a copy of the APK at the
-// workspace root (default: the folder that contains MobileLinux/) and bumps the
+// workspace root (default: the folder that contains AnLix/) and bumps the
 // patch version so the next build gets a fresh file name.
 tasks.matching { it.name == "assembleRelease" }.configureEach {
     doLast {

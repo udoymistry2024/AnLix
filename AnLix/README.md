@@ -53,7 +53,7 @@
 ## Project Structure
 
 ```
-MobileLinux/
+AnLix/
 ├── app/
 │   ├── src/main/
 │   │   ├── AndroidManifest.xml
@@ -78,10 +78,9 @@ MobileLinux/
 └── build.gradle.kts
 ```
 
-The repository folder and the Kotlin namespace (`com.mobilelinux`) keep their
-original names; they are internal identifiers and are not user-visible. The
-GitHub repo, issue tracker and rootfs download URLs also keep their existing
-`MobileLinux` names until the deferred repository rename happens.
+The Kotlin namespace (`com.mobilelinux`) keeps its original name as an internal
+identifier and is not user-visible, while the Android project directory is
+`AnLix/`. The legacy `MobileLinux` name is referenced only in migration notes.
 
 ---
 
