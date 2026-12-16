@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ================================================================
+         PERMISSIONS — Android 14/15/16 Compatible
+         ================================================================ -->
+
+    <!-- Wake lock to keep CPU running when app backgrounded -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Foreground service — required for background Linux process -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+ requires specific foreground service type -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Network access for apt-get inside Ubuntu -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Notification permission — REQUIRED to request at runtime on Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Full shared-storage access so /sdcard inside Ubuntu is the real phone
+         storage (Android 11+). The user grants this explicitly in system settings. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
+    <!-- Boot receiver for the user-enabled auto-start option -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Battery optimization exemption request — keeps the Linux session alive
+         when the screen is off. The user can decline in the system dialog. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- ================================================================
+         DEVICE BRIDGE — what `anlix ...` may ask of the phone.
+         Each entry is used by exactly one command; commands whose capability
+         Android does not hand to a normal app print the reason instead.
+         ================================================================ -->
+
+    <!-- anlix net / anlix wifi status -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- anlix device: SIM and cellular state, read only -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- anlix vibrate -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- anlix volume / anlix ringer -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- anlix brightness set — user grants "modify system settings" once -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- anlix wallpaper -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- anlix bluetooth: legacy grant for API <= 30 -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Elevated radio toggles, off by default and only usable after a one-time
+         `adb shell pm grant`. Without it every radio command opens a system panel. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.vibrator" android:required="false" />
+
+    <application
+        android:name=".AnLixApp"
+        android:allowBackup="false"
+        android:requestLegacyExternalStorage="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AnLix"
+        android:largeHeap="true"
+        android:hardwareAccelerated="true"
+        tools:targetApi="35">
+
+        <!-- ================================================================
+             ACTIVITIES
+             ================================================================ -->
+
+        <!-- First-run Setup Wizard -->
+        <activity
+            android:name=".ui.SetupActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.AnLix" />
+
+        <!-- Main Terminal Activity — launcher entry point -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:screenOrientation="unspecified"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Settings Activity -->
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <!-- Permissions & access overview -->
+        <activity
+            android:name=".ui.PermissionsActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.SettingsActivity" />
+
+        <!-- Libraries & Packages Hub Activity -->
+        <activity
+            android:name=".ui.LibrariesActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <!-- Live install queue / downloads monitor -->
+        <activity
+            android:name=".ui.PackageQueueActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.LibrariesActivity" />
+
+        <!-- Integrated Chromium Developer Browser (internal only; localhost links open in-app) -->
+        <activity
+            android:name=".ui.DevBrowserActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AnLix" />
+
+        <!-- Native Mobile Code IDE (Acode style touch editor + Linux PRoot runner) -->
+        <activity
+            android:name=".ui.CodeIdeActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AnLix"
+            android:hardwareAccelerated="true" />
+
+        <!-- Dedicated Extensions Manager Page -->
+        <activity
+            android:name=".ui.ExtensionManagerActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".ui.CodeIdeActivity"
+            android:theme="@style/Theme.AnLix" />
+
+        <!-- Fullscreen Graphical Linux Desktop (XFCE4 & TigerVNC) -->
+        <activity
+            android:name=".ui.DesktopActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:theme="@style/Theme.AnLix"
+            android:hardwareAccelerated="true" />
+
+        <!-- ================================================================
+             BACKGROUND SERVICE — Android 14/15 Compatible
+             ================================================================ -->
+        <service
+            android:name=".service.LinuxService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <!--
+                Android 14+ requires specifying the use case for specialUse.
+                This tag explains why specialUse is needed:
+                Running a Linux environment (proot Ubuntu) continuously.
+            -->
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs Ubuntu Linux environment (proot) for developer terminal use" />
+        </service>
+
+        <!-- First-run installation service (survives SetupActivity leaving foreground) -->
+        <service
+            android:name=".service.SetupForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Installs the Ubuntu Linux environment on first launch" />
+        </service>
+
+        <!-- Boot receiver — disabled by default, user enables in Settings -->
+        <receiver
+            android:name=".service.BootReceiver"
+            android:exported="false"
+            android:enabled="false">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+</manifest>

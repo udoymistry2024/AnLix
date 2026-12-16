@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_dialog_card"
+    android:padding="20dp">
+
+    <!-- Header with Icon Badge, Title, and Close Button -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_dialog_icon_circle">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_folder_open"
+                app:tint="@color/ide_accent"
+                android:contentDescription="Folder" />
+        </FrameLayout>
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/inter_bold"
+            android:text="Open Project Folder"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:letterSpacing="0.01" />
+
+        <ImageView
+            android:id="@+id/btn_picker_close"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Close"
+            android:padding="6dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_secondary" />
+
+    </LinearLayout>
+
+    <!-- Quick Location Buttons (With real vector icons, no emojis) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chip_linux_home"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_weight="1.05"
+            android:layout_height="36dp"
+            android:text="Home"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:fontFamily="@font/inter_medium"
+            android:textAllCaps="false"
+            app:cornerRadius="8dp"
+            app:strokeColor="@color/border_color"
+            app:strokeWidth="1dp"
+            app:backgroundTint="@color/extra_keys_bg"
+            app:icon="@drawable/ic_home"
+            app:iconSize="13dp"
+            app:iconTint="@color/ide_accent"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chip_shared_storage"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_weight="0.95"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:text="Shared"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:fontFamily="@font/inter_medium"
+            android:textAllCaps="false"
+            app:cornerRadius="8dp"
+            app:strokeColor="@color/border_color"
+            app:strokeWidth="1dp"
+            app:backgroundTint="@color/extra_keys_bg"
+            app:icon="@drawable/ic_folder"
+            app:iconSize="13dp"
+            app:iconTint="@color/accent_yellow"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chip_device_storage"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_weight="0.95"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:text="Device"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:fontFamily="@font/inter_medium"
+            android:textAllCaps="false"
+            app:cornerRadius="8dp"
+            app:strokeColor="@color/border_color"
+            app:strokeWidth="1dp"
+            app:backgroundTint="@color/extra_keys_bg"
+            app:icon="@drawable/ic_device_mobile"
+            app:iconSize="13dp"
+            app:iconTint="@color/accent_green"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chip_mounted_volumes"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_weight="0.95"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:text="/mnt"
+            android:textColor="@color/text_primary"
+            android:textSize="11.5sp"
+            android:fontFamily="@font/inter_medium"
+            android:textAllCaps="false"
+            app:cornerRadius="8dp"
+            app:strokeColor="@color/border_color"
+            app:strokeWidth="1dp"
+            app:backgroundTint="@color/extra_keys_bg"
+            app:icon="@drawable/ic_folder"
+            app:iconSize="13dp"
+            app:iconTint="@color/accent_green"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp" />
+
+    </LinearLayout>
+
+    <!-- Path & Navigation Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_picker_path_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <ImageView
+            android:id="@+id/btn_picker_up"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Parent Folder"
+            android:padding="5dp"
+            android:src="@drawable/ic_arrow_up"
+            app:tint="@color/accent_yellow" />
+
+        <TextView
+            android:id="@+id/tv_picker_current_path"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="start"
+            android:fontFamily="monospace"
+            android:singleLine="true"
+            android:textColor="@color/ide_accent"
+            android:textSize="12sp"
+            tools:text="~/home/ubuntu" />
+
+        <ImageView
+            android:id="@+id/btn_picker_new_folder"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="New Folder Here"
+            android:padding="5dp"
+            android:src="@drawable/ic_folder_plus"
+            app:tint="@color/accent_green" />
+
+    </LinearLayout>
+
+    <!-- Subfolders RecyclerView Container -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="340dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_picker_list_container">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_picker_folders"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:overScrollMode="never"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tv_picker_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="20dp"
+            android:fontFamily="@font/inter_regular"
+            android:text="This folder is empty.\nYou can select it as project or create new files/folders."
+            android:textColor="@color/text_secondary"
+            android:textSize="12.5sp"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+    </FrameLayout>
+
+    <!-- Bottom Action Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_picker_cancel"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:text="Cancel"
+            android:textColor="@color/text_secondary"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            app:cornerRadius="8dp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_picker_select_folder"
+            style="@style/Widget.MaterialComponents.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:backgroundTint="@color/ide_accent"
+            android:text="Open Folder"
+            android:textColor="@color/colorOnPrimary"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            app:cornerRadius="8dp"
+            app:icon="@drawable/ic_folder_open"
+            app:iconSize="16dp"
+            app:iconTint="@color/colorOnPrimary"
+            app:iconPadding="6dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

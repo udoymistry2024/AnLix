@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnLix — Privacy Policy</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 760px; margin: 40px auto; padding: 0 20px;
+         font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         color: #1f2328; background: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e6edf3; background: #0d1117; }
+    a { color: #58a6ff; }
+    h1, h2 { border-color: #30363d; }
+  }
+  h1 { font-size: 28px; border-bottom: 1px solid #d0d7de; padding-bottom: 10px; }
+  h2 { font-size: 20px; margin-top: 32px; border-bottom: 1px solid #d0d7de; padding-bottom: 6px; }
+  .updated { color: #6e7681; font-size: 14px; }
+  code { background: rgba(127,127,127,.15); padding: 2px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>AnLix — Privacy Policy</h1>
+<p class="updated">Last updated: 31 October 2026</p>
+
+<p>
+AnLix (“the app”, package <code>com.anlix.shell</code>) runs a local Ubuntu
+Linux environment on your Android device. This policy explains what data the app
+processes and what it does not.
+</p>
+
+<h2>1. No data collection</h2>
+<p>
+The app does not collect, transmit, sell, or share personal data. There is no
+analytics, advertising SDK, crash-reporting service, or telemetry. The developer
+does not receive your files, terminal commands, device identifiers, or usage data.
+</p>
+
+<h2>2. Data stored on your device</h2>
+<p>
+Your Linux workspace (the <code>AnLix/</code> folder, also available inside
+Ubuntu as <code>~/AnLix</code>), installed packages, editor files, settings, and
+session history are stored on your device. If you grant all-files access, the
+Linux terminal can read and write shared phone storage such as
+<code>/sdcard/Download</code>; without that grant the app uses its private
+workspace only. Files stay on your device and are never uploaded by the app.
+You can export files at any time through the app’s import/export feature.
+Uninstalling the app removes its private data; export anything you want to keep
+first.
+</p>
+
+<h2>3. Internet access</h2>
+<p>
+The app requests the <code>INTERNET</code> permission so you can download packages
+and updates from Ubuntu repositories and other sources you choose (for example,
+<code>apt</code>, <code>pip</code>, <code>npm</code>, or <code>git</code>). Those
+requests go directly from your device to the destination you selected; they are
+not routed through or recorded by the developer.
+</p>
+
+<h2>4. Local-only services</h2>
+<p>
+The optional XFCE desktop (TigerVNC) listens on <code>127.0.0.1:5901</code> and
+Jupyter listens on <code>127.0.0.1:8888</code>. Both are bound to loopback and are
+not reachable from other devices on your network. They have no password by
+design, so keep them on loopback only.
+</p>
+
+<h2>5. Third-party software</h2>
+<p>
+The Linux environment includes open-source packages from Ubuntu and other
+projects. Those packages are governed by their own licenses and privacy
+practices. The developer does not control and does not receive data from them.
+</p>
+
+<h2>6. Children</h2>
+<p>
+The app is a developer tool intended for users aged 13 and over. It is not
+directed at children and does not knowingly collect data from anyone.
+</p>
+
+<h2>7. Data deletion</h2>
+<p>
+Because no data is collected by the developer, there is nothing to delete on a
+server. Local data can be deleted by uninstalling the app or by clearing its
+storage in Android Settings. Export your workspace first if you need it.
+</p>
+
+<h2>8. Changes</h2>
+<p>
+If this policy changes, the updated version will be published at this URL with a
+new “last updated” date.
+</p>
+
+<h2>9. Contact</h2>
+<p>
+Questions about this policy can be raised at
+<a href="https://github.com/udoymistry2024/MobileLinux/issues">github.com/udoymistry2024/MobileLinux/issues</a>.
+</p>
+</body>
+</html>

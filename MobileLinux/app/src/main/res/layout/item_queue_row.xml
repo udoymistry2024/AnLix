@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:background="@drawable/bg_package_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/iv_row_status"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:contentDescription="Status"
+        android:src="@drawable/ic_active_dot" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_row_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_bold"
+            android:maxLines="1"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            tools:text="NumPy" />
+
+        <TextView
+            android:id="@+id/tv_row_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter_regular"
+            android:maxLines="2"
+            android:textColor="@color/setup_text_muted"
+            android:textSize="12sp"
+            tools:text="Downloading python3-numpy…" />
+
+        <LinearLayout
+            android:id="@+id/row_progress_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ProgressBar
+                android:id="@+id/pb_row_progress"
+                style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+                android:layout_width="0dp"
+                android:layout_height="4dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progressBackgroundTint="#203FB950"
+                android:progressTint="@color/accent_green"
+                tools:progress="42" />
+
+            <TextView
+                android:id="@+id/tv_row_percent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/inter_bold"
+                android:gravity="end"
+                android:minWidth="38dp"
+                android:textColor="@color/accent_green"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="42%"
+                tools:visibility="visible" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btn_row_log"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="View log"
+        android:padding="6dp"
+        android:src="@drawable/ic_history"
+        android:visibility="gone"
+        app:tint="@color/text_secondary"
+        tools:visibility="visible" />
+
+    <ImageButton
+        android:id="@+id/btn_row_copy"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Copy log"
+        android:padding="6dp"
+        android:src="@drawable/ic_copy"
+        android:visibility="gone"
+        app:tint="@color/text_secondary"
+        tools:visibility="visible" />
+
+    <ImageButton
+        android:id="@+id/btn_row_remove"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Remove from this list"
+        android:padding="6dp"
+        android:src="@drawable/ic_close"
+        android:visibility="gone"
+        app:tint="@color/text_secondary"
+        tools:visibility="visible" />
+
+    <TextView
+        android:id="@+id/btn_row_action"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_queue_action_cancel"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/inter_bold"
+        android:gravity="center"
+        android:minWidth="72dp"
+        android:paddingStart="14dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="7dp"
+        android:text="Cancel"
+        android:textColor="@color/accent_red"
+        android:textSize="12sp"
+        android:visibility="gone"
+        tools:text="Remove"
+        tools:visibility="visible" />
+
+</LinearLayout>

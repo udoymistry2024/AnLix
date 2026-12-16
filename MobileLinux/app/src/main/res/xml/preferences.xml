@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Terminal settings -->
+    <PreferenceCategory
+        android:title="Terminal"
+        android:key="category_terminal">
+
+        <SeekBarPreference
+            android:key="pref_font_size"
+            android:title="@string/pref_font_size_title"
+            android:summary="@string/pref_font_size_summary"
+            android:defaultValue="14"
+            app:min="8"
+            android:max="32"
+            app:showSeekBarValue="true"
+            app:updatesContinuously="true" />
+
+        <ListPreference
+            android:key="pref_color_scheme"
+            android:title="@string/pref_color_scheme_title"
+            android:entries="@array/color_scheme_entries"
+            android:entryValues="@array/color_scheme_values"
+            android:defaultValue="github_dark" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_bell"
+            android:title="@string/pref_bell_title"
+            android:summary="@string/pref_bell_summary"
+            android:defaultValue="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_keep_screen_on"
+            android:title="@string/pref_keep_screen_on_title"
+            android:summary="Keep display awake while terminal is active"
+            android:defaultValue="false" />
+
+    </PreferenceCategory>
+
+    <!-- System settings -->
+    <PreferenceCategory
+        android:title="System"
+        android:key="category_system">
+
+        <Preference
+            android:key="pref_import_workspace"
+            android:title="Import files"
+            android:summary="Copy files from a folder into ~/AnLix" />
+
+        <Preference
+            android:key="pref_export_workspace"
+            android:title="Export workspace"
+            android:summary="Copy ~/AnLix files to a folder you choose" />
+
+        <Preference
+            android:key="pref_permissions"
+            android:title="Permissions &amp; access"
+            android:summary="See every permission, including hidden Special app access" />
+
+        <Preference
+            android:key="pref_storage_access"
+            android:title="Phone storage access"
+            android:summary="Let the Linux terminal browse all phone folders" />
+
+        <Preference
+            android:key="pref_volumes"
+            android:title="Storage &amp; USB"
+            android:summary="Scanning storage…" />
+
+        <Preference
+            android:key="pref_system_check"
+            android:title="System check"
+            android:summary="Verify the Ubuntu environment has the tools and folders it needs" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_elevated_toggles"
+            android:title="Elevated radio toggles"
+            android:summary="Let 'anlix wifi/data/airplane' change radios instead of opening a panel"
+            android:defaultValue="false" />
+
+        <Preference
+            android:key="pref_debug_log"
+            android:title="Save debug log"
+            android:summary="Write AnLix's own event log into the AnLix folder" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_root_mode"
+            android:title="@string/pref_root_mode_title"
+            android:summary="@string/pref_root_mode_summary"
+            android:defaultValue="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_auto_start_on_boot"
+            android:title="@string/pref_auto_start_title"
+            android:summary="@string/pref_auto_start_summary"
+            android:defaultValue="false" />
+
+        <Preference
+            android:key="pref_battery_optimization"
+            android:title="Battery Optimization"
+            android:summary="Open system settings to keep background sessions alive" />
+
+        <Preference
+            android:key="pref_reinstall"
+            android:title="Reinstall Ubuntu"
+            android:summary="Delete and reinstall Ubuntu rootfs" />
+
+    </PreferenceCategory>
+
+    <!-- About -->
+    <PreferenceCategory
+        android:title="About"
+        android:key="category_about">
+
+        <Preference
+            android:key="pref_version"
+            android:title="Version"
+            android:summary="2.0.0" />
+
+        <Preference
+            android:key="pref_ubuntu_version"
+            android:title="Ubuntu Version"
+            android:summary="Ubuntu 24.04 LTS (Noble Numbat) ARM64" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>
