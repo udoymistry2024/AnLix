@@ -42,7 +42,7 @@ android {
             if (!keystorePath.isNullOrBlank()) {
                 storeFile = file(keystorePath)
                 storePassword = System.getenv("ML_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ML_KEY_ALIAS") ?: "mobilelinux"
+                keyAlias = System.getenv("ML_KEY_ALIAS") ?: "anlix"
                 keyPassword = System.getenv("ML_KEY_PASSWORD")
             }
             enableV1Signing = true
