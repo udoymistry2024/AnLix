@@ -11,13 +11,13 @@ Play Console-এর নিজস্ব লগইন ও 2FA আপনার অ�
 |---|---|
 | Package name | `com.anlix.shell` |
 | Version | 2.0.0 (versionCode 1) |
-| আপলোড ফাইল | `C:\Users\udoym\MobileLinux-Signing\artifacts\AnLix-2.0.0.aab` |
-| Sideload APK | `C:\Users\udoym\MobileLinux-Signing\artifacts\AnLix-2.0.0.apk` |
-| Upload keystore | `C:\Users\udoym\MobileLinux-Signing\mobilelinux-release.jks` (2.0 upload key, rebrand-এ rotate হয়নি) |
+| আপলোড ফাইল | `<signing-folder>\artifacts\AnLix-0.0.1.aab` |
+| Sideload APK | `<signing-folder>\artifacts\AnLix-0.0.1.apk` |
+| Upload keystore | `<signing-folder>\anlix-release.jks` |
 | Certificate SHA-256 | `CF:A9:3A:96:07:C0:37:DE:4A:57:F3:1C:46:88:28:6B:96:78:15:76:EC:C0:ED:05:17:55:5C:5B:05:F6:06:EE` |
 | Privacy policy | `docs/privacy-policy.html` (host করার নিয়ম নিচে) |
 
-**গুরুত্বপূর্ণ:** `mobilelinux-release.jks` ও `credentials.env` কখনো GitHub, Drive বা
+**গুরুত্বপূর্ণ:** `anlix-release.jks` ও `credentials.env` কখনো GitHub, Drive বা
 কারো সাথে শেয়ার করবেন না। এগুলো repo-র বাইরে আছে; ব্যাকআপ ছাড়া ফাইল দুটো হারাবেন না।
 
 ---
@@ -36,7 +36,7 @@ Play Console-এর নিজস্ব লগইন ও 2FA আপনার অ�
 
 বাম মেনুতে **Policy → App content** খুলে সব ফর্ম পূরণ করুন:
 
-- **Privacy policy**: `https://udoymistry2024.github.io/MobileLinux/privacy-policy.html`
+- **Privacy policy**: `https://udoymistry2024.github.io/AnLix/privacy-policy.html`
   (কীভাবে host করবেন — নিচে ধাপ ৭)
 - **Ads**: No, my app does not contain ads.
 - **App access**: All functionality is available without special access / login.
@@ -71,7 +71,7 @@ AnLix turns your Android phone into a real Ubuntu 24.04 LTS ARM64 computer — n
 
 • REAL LINUX — Ubuntu 24.04 ARM64 userland runs locally on your device via PRoot. Rooted phones can use chroot instead.
 • TERMINAL — Multi-session terminal with a tmux-like sidebar, 40+ extra keys, full UTF-8 support (Bangla, CJK, emoji), and background sessions that survive switching apps.
-• CODE IDE — Ace editor with file tree, integrated terminal, Python kernel, and .mle extensions protected by a permission gate.
+• CODE IDE — Ace editor with file tree, integrated terminal, Python kernel, and .alx extensions protected by a permission gate.
 • XFCE DESKTOP — Full XFCE4 desktop over TigerVNC, bound to 127.0.0.1:5901 (loopback only).
 • JUPYTER — JupyterLab and Notebook on 127.0.0.1:8888 (loopback only, no password).
 • PACKAGE STORE — One-tap installation of git, Python, Node.js, Java, databases, and 380+ tools from official Ubuntu repositories.
@@ -99,23 +99,23 @@ This is a local Linux environment, not a remote server. Some desktop application
 
 | ফাইল | সাইজ | কোথায় |
 |---|---|---|
-| App icon | 512×512 PNG | `MobileLinux-Signing\play-assets\icon-512.png` |
-| Feature graphic | 1024×500 PNG | `MobileLinux-Signing\play-assets\feature-1024x500.png` |
+| App icon | 512×512 PNG | `AnLix-Signing\play-assets\icon-512.png` |
+| Feature graphic | 1024×500 PNG | `AnLix-Signing\play-assets\feature-1024x500.png` |
 | Phone screenshots | কমপক্ষে ২টি (সর্বোচ্চ ৮) | আপনি ফোন থেকে তুলুন (নিচে ধাপ ৬) |
 
 ---
 
 ## ৪. Signing (Play App Signing)
 
-AnLix-এর জন্য নতুন key নয় — আগের 2.0 upload key (`mobilelinux-release.jks`,
-alias `mobilelinux`) সবসময়ের মতোই ব্যবহার হবে। নতুন Play অ্যাপে Play App
+AnLix-এর জন্য নতুন key নয় — আগের 2.0 upload key (`anlix-release.jks`,
+alias `anlix`) সবসময়ের মতোই ব্যবহার হবে। নতুন Play অ্যাপে Play App
 Signing **বাধ্যতামূলক**। প্রথম AAB আপলোডের সময়:
 
 1. **Use Google Play App Signing** বেছে নিন — Google নিজে app signing key তৈরি ও সংরক্ষণ করবে।
-2. আমাদের `mobilelinux-release.jks` হবে আপনার **upload key** — AAB ইতিমধ্যে এই key দিয়ে signed।
+2. আমাদের `anlix-release.jks` হবে আপনার **upload key** — AAB ইতিমধ্যে এই key দিয়ে signed।
 3. Play Console-এর App signing পেজে দেখানো upload certificate-এর SHA-256
    উপরের টেবিলের সাথে মিললেই upload key সঠিক। Certificate-এর DN-এ এখনো
-   `CN=MobileLinux` দেখাবে — key rotate না করায় এটি প্রত্যাশিত; অ্যাপের
+   `CN=AnLix` দেখাবে — key rotate না করায় এটি প্রত্যাশিত; অ্যাপের
    user-visible নাম/package সম্পূর্ণ AnLix।
 
 ⚠️ **Sideload ও Play-এর signature আলাদা হবে।** এক channel থেকে আরেকটায় গেলে
@@ -132,7 +132,7 @@ Upload key হারালে: Play Console → **Test and release → Setup →
 
 1. **Test and release → Testing → Internal testing → Create new release**।
 2. `AnLix-2.0.0.aab` আপলোড করুন।
-3. Release notes দিন, e.g. `AnLix 2.0 — new AnLix identity and package (com.anlix.shell), same 2.0 upload key. MobileLinux users can export their workspace and import it here.`
+3. Release notes দিন, e.g. `AnLix 2.0 — new AnLix identity and package (com.anlix.shell), same 2.0 upload key. AnLix users can export their workspace and import it here.`
 4. আপনার নিজের email tester হিসেবে যোগ করে link নিয়ে ফোনে install করে দেখুন।
 5. এরপর **Closed testing** → **Production**।
 6. নতুন personal developer account হলে Play নিয়ম অনুযায়ী production-এর আগে
@@ -161,17 +161,16 @@ Upload key হারালে: Play Console → **Test and release → Setup →
 
 1. GitHub → আপনার repo → **Settings → Pages**।
 2. **Source: Deploy from a branch** → Branch: **main** (আপনার repo-র default branch, প্রয়োজনে `master`) → Folder: **/docs** → Save।
-3. কয়েক মিনিট পর URL: `https://udoymistry2024.github.io/MobileLinux/privacy-policy.html`
+3. কয়েক মিনিট পর URL: `https://udoymistry2024.github.io/AnLix/privacy-policy.html`
 4. এই URL Play Console → App content → Privacy policy-তে দিন।
 
-(URL-এ আপনার GitHub username/repo অনুযায়ী সামান্য পার্থক্য হতে পারে। এখনো
-repo-র নাম `MobileLinux`; repo rename/push পরের ধাপে হবে — URL ততক্ষণ একই থাকবে।)
+(URL-এ আপনার GitHub username/repo অনুযায়ী সামান্য পার্থক্য হতে পারে।)
 
 ---
 
 ## ৮. পুরোনো অ্যাপ deprecate করা
 
-1. পুরোনো MobileLinux 1.x এবং পুরোনো 2.0 (`com.mobilelinux.shell`) listing-এর
+1. আগের যেকোনো পুরোনো listing-এর
    Play Console page → **Publishing overview** → **Unpublish**।
    (Delete করবেন না — পুরোনো install করা ব্যবহারকারীদের অ্যাপ চলতে থাকবে।)
 2. পুরোনো listing-এর description-এ যোগ করুন:
@@ -186,7 +185,7 @@ repo-র নাম `MobileLinux`; repo rename/push পরের ধাপে হ
 - AAB আপলোড ও release rollout
 - ফোন থেকে আসল screenshots
 - পুরোনো 1.x অ্যাপে Export patch (পুরোনো সোর্স নেই)
-- চাইলে GitHub Actions secrets (`ML_KEYSTORE_BASE64` ইত্যাদি) সেট করা
+- চাইলে GitHub Actions secrets (`ANLIX_KEYSTORE_BASE64` ইত্যাদি) সেট করা
 
 ---
 

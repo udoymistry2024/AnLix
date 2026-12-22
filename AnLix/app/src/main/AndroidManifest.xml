@@ -71,11 +71,31 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- anlix camera photo only; torch needs no permission (setTorchMode).
+         Requested only when the user runs the command. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- anlix location / wifi scan only, on use -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="33" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- anlix record only, on use -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- anlix ir info -->
+    <uses-permission android:name="android.permission.TRANSMIT_IR" />
+
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.vibrator" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.consumerir" android:required="false" />
 
     <application
         android:name=".AnLixApp"
@@ -117,6 +137,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- USB serial board attached (ESP32/Arduino over OTG): offer
+                 AnLix and auto-grant USB permission for `anlix serial` /
+                 `anlix flash`. Filter lists serial VID/PIDs only, so
+                 pendrives still go to storage handling. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/device_filter" />
         </activity>
 
         <!-- Settings Activity -->
@@ -130,6 +160,33 @@
             android:name=".ui.PermissionsActivity"
             android:exported="false"
             android:parentActivityName=".ui.SettingsActivity" />
+
+        <!-- Inbuilt graphical file manager (Ubuntu root, Home, /sdcard, OTG/SD) -->
+        <activity
+            android:name=".ui.FileManagerActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:parentActivityName=".ui.MainActivity"
+            android:theme="@style/Theme.AnLix" />
+
+        <!-- Full-screen image viewer (File Manager) -->
+        <activity
+            android:name=".ui.media.ImageViewerActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:theme="@style/Theme.AnLix" />
+
+        <!-- Full-screen music / video player (File Manager) -->
+        <activity
+            android:name=".ui.media.MediaPlayerActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|smallestScreenSize|orientation|uiMode"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AnLix" />
 
         <!-- Libraries & Packages Hub Activity -->
         <activity
@@ -211,6 +268,7 @@
                 android:value="Installs the Ubuntu Linux environment on first launch" />
         </service>
 
+
         <!-- Boot receiver — disabled by default, user enables in Settings -->
         <receiver
             android:name=".service.BootReceiver"
@@ -222,6 +280,17 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <!-- Shares the debug report from cacheDir/debug-reports only -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 </manifest>

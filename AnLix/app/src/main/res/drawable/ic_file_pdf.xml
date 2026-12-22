@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Document Body Red -->
+    <path
+        android:fillColor="#D32F2F"
+        android:pathData="M14,2H6C4.9,2 4,2.9 4,4v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V8L14,2z" />
+    <!-- Folded Corner Light Red -->
+    <path
+        android:fillColor="#EF9A9A"
+        android:pathData="M14,2v6h6L14,2z" />
+    <!-- White Band -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M4,13.5h16v6H4z" />
+    <!-- Block Letters PDF -->
+    <path
+        android:fillColor="#D32F2F"
+        android:pathData="M5.6,14.6h0.95v3.8H5.6zM5.6,14.6h2.3v0.95H5.6zM5.6,16.15h2.3v0.95H5.6zM6.95,14.6h0.95v2.5H6.95zM9.5,14.6h0.95v3.8H9.5zM9.5,14.6h2.1v0.95H9.5zM9.5,17.45h2.1v0.95H9.5zM10.65,15.55h0.95v1.9h-0.95zM13.4,14.6h0.95v3.8h-0.95zM13.4,14.6h2.3v0.95h-2.3zM13.4,16.15h1.9v0.95h-1.9z" />
+</vector>

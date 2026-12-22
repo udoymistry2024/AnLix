@@ -95,6 +95,31 @@
         #selection-end-handle {
             border-top-left-radius: 2px;
         }
+        /* Single-cursor drag handle (build 19): teardrop under the caret,
+           point up at the cursor. Shown after a tap, hidden while typing. */
+        #cursor-handle {
+            position: fixed;
+            width: 22px;
+            height: 22px;
+            border-radius: 2px 50% 50% 50%;
+            transform: rotate(45deg);
+            background-color: #3FB950;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            z-index: 9998;
+            display: none;
+            touch-action: none;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #cursor-handle::after {
+            content: '';
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            top: -13px;
+            left: -13px;
+        }
 
         #selection-action-bar {
             position: fixed;
@@ -128,14 +153,56 @@
             background: #2EA043;
             color: #ffffff;
         }
+
+        /* Language server diagnostics (step 6): wavy underline markers.
+           Ace positions marker divs over the text layer. */
+        .lsp-diag-error {
+            position: absolute;
+            border-bottom: 2px wavy #F85149;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .lsp-diag-warning {
+            position: absolute;
+            border-bottom: 2px wavy #D29922;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* Language server signature/parameter hint bar. */
+        #lsp-signature {
+            position: fixed;
+            left: 8px;
+            right: 8px;
+            bottom: 8px;
+            z-index: 9997;
+            display: none;
+            background: #161B22;
+            color: #E6EDF3;
+            border: 1px solid #30363D;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+            padding: 8px 10px;
+            font-size: 12.5px;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+            pointer-events: none;
+        }
+        #lsp-signature b {
+            color: #3FB950;
+            font-weight: 700;
+        }
     </style>
 <body>
     <div id="editor"></div>
+    <div id="lsp-signature"></div>
     <div id="custom-editor-container" style="display:none; position:absolute; top:0; left:0; right:0; bottom:0; z-index:10; background:#0D1117; overflow-y:auto; -webkit-overflow-scrolling:touch;"></div>
 
     <!-- Mobile Touch Selection Handles -->
     <div id="selection-start-handle" class="mobile-selection-handle"></div>
     <div id="selection-end-handle" class="mobile-selection-handle"></div>
+    <div id="cursor-handle"></div>
 
     <!-- Floating Selection Action Bar -->
     <div id="selection-action-bar">
@@ -341,7 +408,12 @@
                     }
                 };
                 populateCharSizes();
-                edt.renderer.on('changeCharacterSize', populateCharSizes);
+                // configureAceForComplexScripts runs on every file switch;
+                // register the renderer listener only once per editor.
+                if (!edt.$complexScriptListenerInstalled) {
+                    edt.$complexScriptListenerInstalled = true;
+                    edt.renderer.on('changeCharacterSize', populateCharSizes);
+                }
             }
 
             // 2. Direct session method fallback
@@ -414,6 +486,155 @@
             }
         }
 
+        // --- Language server (step 6) -----------------------------------
+        // The host (Kotlin) owns the server process; this side only asks
+        // for completions/signature help and renders diagnostics. When no
+        // server is running the host answers with an empty list and Ace's
+        // keyword/local completers carry on alone. Bengali IME guard:
+        // nothing here fires while composing.
+        let lspCompletionSeq = 0;
+        const lspPendingCompletions = {};
+        const lspCompleter = {
+            id: 'anlix-lsp',
+            getCompletions: function(edt, session, pos, prefix, callback) {
+                if (edt.$isComposing || !window.IdeBridge ||
+                    !window.IdeBridge.requestCompletions) {
+                    callback(null, []);
+                    return;
+                }
+                const id = ++lspCompletionSeq;
+                const timer = setTimeout(() => {
+                    delete lspPendingCompletions[id];
+                    callback(null, []);
+                }, 3500);
+                lspPendingCompletions[id] = { callback: callback, timer: timer };
+                try {
+                    window.IdeBridge.requestCompletions(
+                        id, pos.row, pos.column, prefix || '');
+                } catch (e) {
+                    clearTimeout(timer);
+                    delete lspPendingCompletions[id];
+                    callback(null, []);
+                }
+            }
+        };
+
+        window.editorDeliverCompletions = function(id, items) {
+            const pending = lspPendingCompletions[id];
+            if (!pending) return;
+            delete lspPendingCompletions[id];
+            clearTimeout(pending.timer);
+            pending.callback(null, Array.isArray(items) ? items : []);
+        };
+
+        let lspMarkerIds = [];
+        window.editorClearDiagnostics = function() {
+            if (!editor || !editor.session) return;
+            lspMarkerIds.forEach(id => {
+                try { editor.session.removeMarker(id); } catch (e) {}
+            });
+            lspMarkerIds = [];
+            try { editor.session.setAnnotations([]); } catch (e) {}
+        };
+
+        window.editorSetDiagnostics = function(path, items) {
+            if (!editor || !editor.session) return;
+            if (path && currentFilePath && path !== currentFilePath) return;
+            window.editorClearDiagnostics();
+            if (!Array.isArray(items) || items.length === 0) return;
+            editor.session.setAnnotations(items.map(d => ({
+                row: d.row,
+                column: d.column,
+                text: d.text || '',
+                type: d.type || 'error'
+            })));
+            let Range = null;
+            try { Range = ace.require('ace/range').Range; } catch (e) {}
+            if (!Range) return;
+            items.forEach(d => {
+                if (d.type !== 'error' && d.type !== 'warning') return;
+                try {
+                    const id = editor.session.addMarker(
+                        new Range(d.row, d.column, d.endRow, d.endColumn),
+                        'lsp-diag-' + d.type, 'text', false);
+                    lspMarkerIds.push(id);
+                } catch (e) {}
+            });
+        };
+
+        let lspSignatureHideTimer = null;
+        window.editorHideSignature = function() {
+            const bar = document.getElementById('lsp-signature');
+            if (bar) bar.style.display = 'none';
+            if (lspSignatureHideTimer) {
+                clearTimeout(lspSignatureHideTimer);
+                lspSignatureHideTimer = null;
+            }
+        };
+
+        window.editorShowSignature = function(sig) {
+            const bar = document.getElementById('lsp-signature');
+            if (!bar || !sig || !sig.label) {
+                window.editorHideSignature();
+                return;
+            }
+            const label = String(sig.label);
+            let html;
+            if (sig.activeStart >= 0 && sig.activeEnd > sig.activeStart &&
+                sig.activeEnd <= label.length) {
+                html = escapeHtml(label.substring(0, sig.activeStart)) +
+                    '<b>' + escapeHtml(label.substring(sig.activeStart, sig.activeEnd)) + '</b>' +
+                    escapeHtml(label.substring(sig.activeEnd));
+            } else {
+                html = escapeHtml(label);
+            }
+            bar.innerHTML = html;
+            bar.style.display = 'block';
+            if (lspSignatureHideTimer) clearTimeout(lspSignatureHideTimer);
+            lspSignatureHideTimer = setTimeout(window.editorHideSignature, 15000);
+        };
+
+        let lspSignatureTimer = null;
+        window.editorRequestSignatureHelp = function() {
+            if (!editor || editor.$isComposing) return;
+            const pos = editor.getCursorPosition();
+            if (window.IdeBridge && window.IdeBridge.requestSignatureHelp) {
+                try {
+                    window.IdeBridge.requestSignatureHelp(pos.row, pos.column);
+                } catch (e) {}
+            }
+        };
+
+        function initLspEditorFeatures() {
+            if (!editor) return;
+            if (Array.isArray(editor.completers) &&
+                !editor.completers.some(c => c && c.id === 'anlix-lsp')) {
+                // First, so real server suggestions rank above keywords;
+                // Ace still merges every completer's results.
+                editor.completers.unshift(lspCompleter);
+            }
+            editor.session.on('change', (delta) => {
+                if (isProgrammaticChange || !delta || delta.action !== 'insert') return;
+                if (editor.$isComposing) return;
+                const inserted = (delta.lines || []).join('\n');
+                if (inserted === '.') {
+                    // Member completion: Ace live completion does not
+                    // trigger after a dot on its own.
+                    setTimeout(() => {
+                        if (editor && !editor.$isComposing) {
+                            try { editor.execCommand('startAutocomplete'); } catch (e) {}
+                        }
+                    }, 40);
+                }
+                if (inserted.indexOf('(') >= 0 || inserted.indexOf(',') >= 0 ||
+                    inserted.indexOf(')') >= 0) {
+                    if (lspSignatureTimer) clearTimeout(lspSignatureTimer);
+                    lspSignatureTimer = setTimeout(
+                        window.editorRequestSignatureHelp, 250);
+                }
+            });
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             ace.config.set('basePath', '.');
             editor = ace.edit("editor");
@@ -437,6 +658,7 @@
 
             // Initialize complex script and IME support for main editor
             configureAceForComplexScripts(editor);
+            initLspEditorFeatures();
 
             // Handle dirty state on user edit. Notify on every change so the
             // host can debounce draft autosave even after the tab is already dirty.
@@ -479,6 +701,25 @@
 
             window.editorSetCtrlModifier = function(active) {
                 isCtrlModifierActive = !!active;
+            };
+
+            // Sticky Alt/Shift from the extra-keys bar. Shift extends the
+            // selection on the next navigation key and uppercases typed
+            // text (handled host-side); Alt turns navigation into word /
+            // line operations. Both are one-shot.
+            let isAltModifierActive = false;
+            let isShiftModifierActive = false;
+            window.editorSetAltModifier = function(active) {
+                isAltModifierActive = !!active;
+            };
+            window.editorSetShiftModifier = function(active) {
+                isShiftModifierActive = !!active;
+            };
+            window.editorConsumeAltShift = function() {
+                const state = { alt: isAltModifierActive, shift: isShiftModifierActive };
+                isAltModifierActive = false;
+                isShiftModifierActive = false;
+                return state;
             };
 
             function handleCtrlKey(char) {
@@ -578,6 +819,15 @@
             onDidChangeActiveTab: []
         };
 
+        function escapeHtml(value) {
+            return String(value == null ? "" : value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         function dispatchWorkspaceEvent(eventName, payload) {
             const list = workspaceListeners[eventName] || [];
             list.forEach(fn => {
@@ -607,7 +857,15 @@
 
         window.editorSetFile = function(path, content, mode, dirty) {
             currentFilePath = path;
+            // Diagnostics/signature belong to the previous file.
+            if (typeof window.editorClearDiagnostics === 'function') {
+                window.editorClearDiagnostics();
+            }
+            if (typeof window.editorHideSignature === 'function') {
+                window.editorHideSignature();
+            }
             dispatchWorkspaceEvent('onDidOpenFile', { path: path, content: content });
+            dispatchWorkspaceEvent('onDidChangeActiveTab', { path: path });
 
             const matchingProvider = findMatchingCustomEditor(path);
             const customContainer = document.getElementById('custom-editor-container');
@@ -649,7 +907,7 @@
                     });
                 } catch (e) {
                     console.error("Error mounting custom editor:", e);
-                    customContainer.innerHTML = '<div style="color:#ff6b6b;padding:20px;font-family:sans-serif;"><h3>Failed to load custom editor</h3><pre>' + e.message + '</pre></div>';
+                    customContainer.innerHTML = '<div style="color:#ff6b6b;padding:20px;font-family:sans-serif;"><h3>Failed to load custom editor</h3><pre>' + escapeHtml(e.message) + '</pre></div>';
                 }
 
                 isDirty = !!dirty;
@@ -702,6 +960,34 @@
             }
         };
 
+        window.editorGotoLine = function(line, column) {
+            if (!editor || activeCustomEditor) return;
+            var row = Math.max(1, parseInt(line, 10) || 1);
+            var col = Math.max(0, parseInt(column, 10) || 0);
+            editor.gotoLine(row, col, true);
+            editor.focus();
+        };
+
+        // Applies formatter output keeping the cursor roughly in place and
+        // marking the tab dirty through the normal bridge path.
+        window.editorApplyFormatted = function(content) {
+            if (!editor || activeCustomEditor) return false;
+            var pos = editor.getCursorPosition();
+            isProgrammaticChange = true;
+            editor.setValue(content || "", -1);
+            isProgrammaticChange = false;
+            try { editor.moveCursorToPosition(pos); } catch (e) {}
+            isDirty = true;
+            if (window.IdeBridge && window.IdeBridge.onContentChanged) {
+                window.IdeBridge.onContentChanged(true);
+            }
+            if (typeof window.updateUndoRedoStatus === 'function') {
+                window.updateUndoRedoStatus();
+            }
+            editor.focus();
+            return true;
+        };
+
         window.editorGetContent = function() {
             if (activeCustomEditor && activeCustomEditor.provider && typeof activeCustomEditor.provider.serialize === 'function') {
                 return activeCustomEditor.provider.serialize();
@@ -716,14 +1002,28 @@
             }
         };
 
+        // Called by the host immediately before it writes the file.
+        window.editorWillSaveFile = function(path) {
+            dispatchWorkspaceEvent('onWillSaveFile', { path: path || currentFilePath });
+        };
+
         window.editorMarkClean = function() {
             isDirty = false;
+            dispatchWorkspaceEvent('onDidSaveFile', { path: currentFilePath });
             if (window.IdeBridge && window.IdeBridge.onContentChanged) {
                 window.IdeBridge.onContentChanged(false);
             }
         };
 
         window.editorInsert = function(text) {
+            if (activeCustomEditor) {
+                const edt = window.getActiveEmbeddedEditor();
+                if (edt) {
+                    edt.insert(text);
+                    edt.focus();
+                    return;
+                }
+            }
             if (!editor) return;
             editor.insert(text);
             editor.focus();
@@ -916,6 +1216,33 @@
 
         window.editorHandleSpecialKey = function(key) {
             if (!editor) return;
+            const mods = (typeof window.editorConsumeAltShift === 'function')
+                ? window.editorConsumeAltShift() : { alt: false, shift: false };
+            if (mods.alt || mods.shift) {
+                // Alt: word/line operations. Shift: extend selection.
+                const altCommands = {
+                    'UP': 'movelinesup', 'DOWN': 'movelinesdown',
+                    'LEFT': 'gotowordleft', 'RIGHT': 'gotowordright',
+                    'DUPLICATE_LINE': 'copylinesdown'
+                };
+                const shiftCommands = {
+                    'UP': 'selectup', 'DOWN': 'selectdown',
+                    'LEFT': 'selectleft', 'RIGHT': 'selectright',
+                    'HOME': 'selectlinestart', 'END': 'selectlineend',
+                    'PAGE_UP': 'selectpageup', 'PAGE_DOWN': 'selectpagedown'
+                };
+                const cmd = mods.alt ? altCommands[key] : shiftCommands[key];
+                if (cmd) {
+                    try { editor.execCommand(cmd); } catch (e) {}
+                    editor.focus();
+                    return;
+                }
+                if (key === 'TAB' && mods.shift) {
+                    editor.blockOutdent();
+                    editor.focus();
+                    return;
+                }
+            }
             switch(key) {
                 case 'TAB':
                     editor.indent();
@@ -943,6 +1270,9 @@
                     break;
                 case 'PAGE_DOWN':
                     editor.scrollPageDown();
+                    break;
+                case 'DUPLICATE_LINE':
+                    try { editor.execCommand('copylinesdown'); } catch (e) {}
                     break;
                 case 'DELETE':
                     editor.remove("right");
@@ -988,169 +1318,448 @@
         let isDraggingStart = false;
         let isDraggingEnd = false;
 
+        // Single-cursor drag handle state (build 19)
+        let cursorHandle = null;
+        // Which Ace instance the handles currently serve: the main editor
+        // or an embedded cell editor (notebook). Set on tap/long-press/
+        // focus; the fixed-position handle divs are shared by both.
+        let touchEdt = null;
+        function handleEditor() {
+            if (touchEdt && touchEdt.container &&
+                document.contains(touchEdt.container)) return touchEdt;
+            return editor;
+        }
+        function handleEditorRect(edt) {
+            const el = (edt && edt.container) || document.getElementById('editor');
+            return el.getBoundingClientRect();
+        }
+        // Called by the embedded-editor factory when a cell editor takes
+        // focus or its selection/scroll changes.
+        window.__anlixTouchEditorFocused = function(edt) {
+            if (touchEdt !== edt) {
+                touchEdt = edt;
+                hideCursorHandle();
+                hideSelectionUI();
+            }
+        };
+        window.__anlixTouchEditorChanged = function(edt) {
+            if (edt !== handleEditor()) return;
+            requestAnimationFrame(() => {
+                updateSelectionHandles();
+                const range = edt.getSelectionRange();
+                if (range && !range.isEmpty()) hideCursorHandle();
+                else refreshCursorHandle();
+            });
+        };
+        let isDraggingCursor = false;
+        let cursorHandleTimer = null;
+
+        function hideCursorHandle() {
+            if (cursorHandleTimer) {
+                clearTimeout(cursorHandleTimer);
+                cursorHandleTimer = null;
+            }
+            if (cursorHandle) cursorHandle.style.display = 'none';
+        }
+
+        function positionCursorHandle() {
+            const edt = handleEditor();
+            if (!edt || !cursorHandle) return false;
+            const range = edt.getSelectionRange();
+            if (range && !range.isEmpty()) return false;
+            const pos = edt.getCursorPosition();
+            const coord = edt.renderer.textToScreenCoordinates(pos.row, pos.column);
+            const lineHeight = edt.renderer.lineHeight || 20;
+            const editorRect = handleEditorRect(edt);
+            if (coord.pageY < editorRect.top - 4 || coord.pageY > editorRect.bottom - lineHeight ||
+                coord.pageX < editorRect.left - 2 || coord.pageX > editorRect.right + 2) {
+                return false;
+            }
+            cursorHandle.style.left = (coord.pageX - 11) + 'px';
+            cursorHandle.style.top = (coord.pageY + lineHeight + 3) + 'px';
+            return true;
+        }
+
+        // Show the caret handle (after a tap / drag). It hides itself after
+        // a few idle seconds and immediately when typing starts, so it
+        // never sits over code while the user works.
+        function showCursorHandle() {
+            if (!cursorHandle) return;
+            if (!positionCursorHandle()) {
+                hideCursorHandle();
+                return;
+            }
+            cursorHandle.style.display = 'block';
+            if (cursorHandleTimer) clearTimeout(cursorHandleTimer);
+            cursorHandleTimer = setTimeout(() => {
+                if (!isDraggingCursor) hideCursorHandle();
+            }, 4500);
+        }
+
+        function refreshCursorHandle() {
+            if (!cursorHandle || cursorHandle.style.display === 'none') return;
+            if (!positionCursorHandle()) hideCursorHandle();
+        }
+
         function initSelectionHandles() {
             startHandle = document.getElementById('selection-start-handle');
             endHandle = document.getElementById('selection-end-handle');
             actionBar = document.getElementById('selection-action-bar');
+            cursorHandle = document.getElementById('cursor-handle');
 
-            document.getElementById('btn-copy').addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const text = editor.getSelectedText();
+            // Action-bar buttons must never steal focus from Ace's hidden
+            // textarea: a plain click blurs it and Android dismisses the
+            // soft keyboard (the Select All bug). Handling the tap on
+            // touchend with preventDefault keeps focus — and the keyboard —
+            // exactly where they were, selection included. The click path
+            // remains for mouse use, de-duplicated against the touch path.
+            function bindActionButton(id, handler) {
+                const btn = document.getElementById(id);
+                let lastTouchAt = 0;
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, { passive: false });
+                btn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    lastTouchAt = Date.now();
+                    handler();
+                    handleEditor().focus();
+                }, { passive: false });
+                btn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (Date.now() - lastTouchAt < 700) return;
+                    handler();
+                    handleEditor().focus();
+                });
+            }
+
+            bindActionButton('btn-copy', () => {
+                const edt = handleEditor();
+                const text = edt.getSelectedText();
                 if (window.IdeBridge && window.IdeBridge.onCopy) {
                     window.IdeBridge.onCopy(text);
                 }
-                editor.selection.clearSelection();
+                edt.selection.clearSelection();
                 hideSelectionUI();
             });
 
-            document.getElementById('btn-cut').addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const text = editor.getSelectedText();
+            bindActionButton('btn-cut', () => {
+                const edt = handleEditor();
+                const text = edt.getSelectedText();
                 if (window.IdeBridge && window.IdeBridge.onCut) {
                     window.IdeBridge.onCut(text);
                 }
-                editor.remove();
-                editor.selection.clearSelection();
+                edt.remove();
+                edt.selection.clearSelection();
                 hideSelectionUI();
             });
 
-            document.getElementById('btn-paste').addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+            bindActionButton('btn-paste', () => {
                 if (window.IdeBridge && window.IdeBridge.onPasteRequest) {
                     window.IdeBridge.onPasteRequest();
                 }
+                hideSelectionUI();
             });
 
-            document.getElementById('btn-select-all').addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const curScrollTopBtn = editor.session.getScrollTop();
-                const curScrollLeftBtn = editor.session.getScrollLeft();
-                editor.selectAll();
-                editor.session.setScrollTop(curScrollTopBtn);
-                editor.session.setScrollLeft(curScrollLeftBtn);
+            bindActionButton('btn-select-all', () => {
+                const edt = handleEditor();
+                const curScrollTopBtn = edt.session.getScrollTop();
+                const curScrollLeftBtn = edt.session.getScrollLeft();
+                edt.selectAll();
+                edt.session.setScrollTop(curScrollTopBtn);
+                edt.session.setScrollLeft(curScrollLeftBtn);
                 updateSelectionHandles();
             });
 
+            // Handle dragging is RELATIVE, never absolute. The old code
+            // mapped the finger's absolute position (clientY - lineHeight
+            // - 8) to text: the teardrop hangs below the caret line, so a
+            // finger resting on its lower half landed in the NEXT screen
+            // row, and on the last line Ace clamps that to the end of the
+            // line — dragging left made the cursor fly to the right end.
+            // Anchoring to where the caret/selection edge was when the
+            // drag began, and applying only the finger's movement since
+            // then, makes the grab point irrelevant: a small leftward
+            // move steps one character left, and the row only changes
+            // after a deliberate vertical move of half a line.
+            let dragState = null; // {kind, touchId, startTouchX, startTouchY, anchorX, anchorY}
+
+            function dragTargetPoint(state, touch) {
+                return {
+                    x: state.anchorX + (touch.clientX - state.startTouchX),
+                    y: state.anchorY + (touch.clientY - state.startTouchY)
+                };
+            }
+            // Exposed for the drag-math regression check.
+            window.__anlixDragTargetPoint = dragTargetPoint;
+
+            function beginHandleDrag(kind, e, anchorPos) {
+                if (dragState || !e.changedTouches.length) return;
+                const edt = handleEditor();
+                const touch = e.changedTouches[0];
+                const coord = edt.renderer.textToScreenCoordinates(
+                    anchorPos.row, anchorPos.column
+                );
+                const lineHeight = edt.renderer.lineHeight || 20;
+                dragState = {
+                    edt: edt,
+                    kind: kind,
+                    touchId: touch.identifier,
+                    startTouchX: touch.clientX,
+                    startTouchY: touch.clientY,
+                    anchorX: coord.pageX,
+                    // Centre of the anchor line: crossing into another
+                    // row needs > half a line of vertical finger travel.
+                    anchorY: coord.pageY + lineHeight / 2,
+                    lastScrollLeft: edt.session.getScrollLeft(),
+                    lastScrollTop: edt.session.getScrollTop()
+                };
+                isDraggingCursor = kind === 'cursor';
+                isDraggingStart = kind === 'start';
+                isDraggingEnd = kind === 'end';
+            }
+
+            function dragTouch(e) {
+                if (!dragState) return null;
+                for (let i = 0; i < e.touches.length; i++) {
+                    if (e.touches[i].identifier === dragState.touchId) {
+                        return e.touches[i];
+                    }
+                }
+                return null;
+            }
+
+            function endHandleDrag(e) {
+                if (!dragState) return false;
+                if (e && e.changedTouches.length) {
+                    let ours = false;
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        if (e.changedTouches[i].identifier === dragState.touchId) ours = true;
+                    }
+                    if (!ours) return false;
+                }
+                const kind = dragState.kind;
+                dragState = null;
+                isDraggingCursor = false;
+                isDraggingStart = false;
+                isDraggingEnd = false;
+                return kind;
+            }
+
+            cursorHandle.addEventListener('touchstart', (e) => {
+                if (cursorHandleTimer) {
+                    clearTimeout(cursorHandleTimer);
+                    cursorHandleTimer = null;
+                }
+                beginHandleDrag('cursor', e, handleEditor().getCursorPosition());
+                e.preventDefault();
+                e.stopPropagation();
+            }, { passive: false });
+
+            // Typing hides the caret handle at once (IME composition too —
+            // this only hides a div, it never touches the input itself).
+            document.addEventListener('keydown', hideCursorHandle, true);
+            document.addEventListener('input', hideCursorHandle, true);
+
             // Start handle touch drag
             startHandle.addEventListener('touchstart', (e) => {
-                isDraggingStart = true;
+                beginHandleDrag('start', e, handleEditor().getSelectionRange().start);
                 e.preventDefault();
                 e.stopPropagation();
             }, { passive: false });
 
             // End handle touch drag
             endHandle.addEventListener('touchstart', (e) => {
-                isDraggingEnd = true;
+                beginHandleDrag('end', e, handleEditor().getSelectionRange().end);
                 e.preventDefault();
                 e.stopPropagation();
             }, { passive: false });
 
             window.addEventListener('touchmove', (e) => {
-                if (!isDraggingStart && !isDraggingEnd) return;
+                const touch = dragTouch(e);
+                if (!touch) return;
                 e.preventDefault();
                 e.stopPropagation();
-                const touch = e.touches[0];
-                const lineHeight = editor.renderer.lineHeight || 20;
+                // If the previous move scrolled the editor (caret pushed
+                // past an edge), shift the anchor by the same amount so
+                // the scroll itself does not move the caret under a
+                // still finger.
+                const edt = dragState.edt;
+                const scrollLeft = edt.session.getScrollLeft();
+                const scrollTop = edt.session.getScrollTop();
+                dragState.anchorX -= scrollLeft - dragState.lastScrollLeft;
+                dragState.anchorY -= scrollTop - dragState.lastScrollTop;
+                dragState.lastScrollLeft = scrollLeft;
+                dragState.lastScrollTop = scrollTop;
+                const target = dragTargetPoint(dragState, touch);
+                const newPos = edt.renderer.screenToTextCoordinates(target.x, target.y);
 
-                if (isDraggingStart) {
-                    const targetY = touch.clientY - lineHeight;
-                    const targetX = touch.clientX + 8;
-                    const newPos = editor.renderer.screenToTextCoordinates(targetX, targetY);
-                    const curEnd = editor.getSelectionRange().end;
-
-                    if (newPos.row < curEnd.row || (newPos.row === curEnd.row && newPos.column < curEnd.column)) {
-                        editor.selection.setSelectionRange({
-                            start: newPos,
-                            end: curEnd
-                        });
+                if (dragState.kind === 'cursor') {
+                    edt.selection.clearSelection();
+                    edt.moveCursorToPosition(newPos);
+                    positionCursorHandle();
+                    if (cursorHandle) cursorHandle.style.display = 'block';
+                } else if (dragState.kind === 'start') {
+                    const curEnd = edt.getSelectionRange().end;
+                    if (newPos.row < curEnd.row ||
+                        (newPos.row === curEnd.row && newPos.column < curEnd.column)) {
+                        edt.selection.setSelectionRange({ start: newPos, end: curEnd });
                         updateSelectionHandles();
                     }
-                } else if (isDraggingEnd) {
-                    const targetY = touch.clientY - lineHeight;
-                    const targetX = touch.clientX - 8;
-                    const newPos = editor.renderer.screenToTextCoordinates(targetX, targetY);
-                    const curStart = editor.getSelectionRange().start;
-
-                    if (newPos.row > curStart.row || (newPos.row === curStart.row && newPos.column > curStart.column)) {
-                        editor.selection.setSelectionRange({
-                            start: curStart,
-                            end: newPos
-                        });
+                } else if (dragState.kind === 'end') {
+                    const curStart = edt.getSelectionRange().start;
+                    if (newPos.row > curStart.row ||
+                        (newPos.row === curStart.row && newPos.column > curStart.column)) {
+                        edt.selection.setSelectionRange({ start: curStart, end: newPos });
                         updateSelectionHandles();
                     }
                 }
             }, { passive: false });
 
-            window.addEventListener('touchend', () => {
-                if (isDraggingStart || isDraggingEnd) {
-                    isDraggingStart = false;
-                    isDraggingEnd = false;
-                    updateSelectionHandles();
-                }
+            window.addEventListener('touchend', (e) => {
+                const kind = endHandleDrag(e);
+                if (!kind) return;
+                handleEditor().focus();
+                if (kind === 'cursor') showCursorHandle();
+                else updateSelectionHandles();
             });
 
-            window.addEventListener('touchcancel', () => {
-                isDraggingStart = false;
-                isDraggingEnd = false;
+            window.addEventListener('touchcancel', (e) => {
+                if (!endHandleDrag(e)) return;
                 updateSelectionHandles();
+                refreshCursorHandle();
             });
 
-            // Long-press detection on editor to trigger word selection & show handles
+            // Long-press detection to trigger word selection & show
+            // handles; short tap offers the cursor drag handle. Attached
+            // to the main editor and to the custom-editor container so
+            // embedded cell editors (notebook) behave the same.
             let longPressTimer = null;
             let pressStartPos = null;
-            const editorDiv = document.getElementById('editor');
+            let pressStartAt = 0;
+            let pressEdt = null;
 
-            editorDiv.addEventListener('touchstart', (e) => {
-                if (e.touches.length !== 1) {
-                    clearTimeout(longPressTimer);
-                    return;
+            function editorForTouchTarget(target) {
+                const aceEl = target && target.closest
+                    ? target.closest('.ace_editor') : null;
+                if (aceEl && aceEl.env && aceEl.env.editor) {
+                    return aceEl.env.editor;
                 }
-                const touch = e.touches[0];
-                pressStartPos = { x: touch.clientX, y: touch.clientY };
-                clearTimeout(longPressTimer);
-                longPressTimer = setTimeout(() => {
-                    const textPos = editor.renderer.screenToTextCoordinates(touch.clientX, touch.clientY);
-                    const wordRange = editor.session.getWordRange(textPos.row, textPos.column);
-                    if (!wordRange.isEmpty()) {
-                        editor.selection.setSelectionRange(wordRange);
-                        editor.focus();
-                        updateSelectionHandles();
-                        if (window.navigator && window.navigator.vibrate) {
-                            window.navigator.vibrate(30);
-                        }
+                return null;
+            }
+
+            function attachPressHandlers(div) {
+                if (!div) return;
+                div.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) {
+                        clearTimeout(longPressTimer);
+                        return;
                     }
-                }, 450);
-            }, { passive: true });
-
-            editorDiv.addEventListener('touchmove', (e) => {
-                if (!pressStartPos) return;
-                const touch = e.touches[0];
-                const dx = Math.abs(touch.clientX - pressStartPos.x);
-                const dy = Math.abs(touch.clientY - pressStartPos.y);
-                if (dx > 10 || dy > 10) {
+                    const edt = editorForTouchTarget(e.target);
+                    if (!edt) return;
+                    if (touchEdt !== edt) {
+                        touchEdt = edt;
+                        hideCursorHandle();
+                        hideSelectionUI();
+                    }
+                    pressEdt = edt;
+                    const touch = e.touches[0];
+                    pressStartPos = { x: touch.clientX, y: touch.clientY };
+                    pressStartAt = Date.now();
                     clearTimeout(longPressTimer);
-                }
-            }, { passive: true });
+                    longPressTimer = setTimeout(() => {
+                        const textPos = edt.renderer.screenToTextCoordinates(touch.clientX, touch.clientY);
+                        const wordRange = edt.session.getWordRange(textPos.row, textPos.column);
+                        if (!wordRange.isEmpty()) {
+                            edt.selection.setSelectionRange(wordRange);
+                            edt.focus();
+                            updateSelectionHandles();
+                            if (window.navigator && window.navigator.vibrate) {
+                                window.navigator.vibrate(30);
+                            }
+                        }
+                    }, 450);
+                }, { passive: true });
 
-            editorDiv.addEventListener('touchend', () => {
-                clearTimeout(longPressTimer);
-            }, { passive: true });
+                div.addEventListener('touchmove', (e) => {
+                    if (!pressStartPos) return;
+                    const touch = e.touches[0];
+                    const dx = Math.abs(touch.clientX - pressStartPos.x);
+                    const dy = Math.abs(touch.clientY - pressStartPos.y);
+                    if (dx > 10 || dy > 10) {
+                        clearTimeout(longPressTimer);
+                    }
+                }, { passive: true });
+
+                div.addEventListener('touchend', (e) => {
+                    clearTimeout(longPressTimer);
+                    // A short, still tap places the caret: offer the drag
+                    // handle under it. Long-press word selection and scroll
+                    // drags do not (selection/scroll checks inside).
+                    if (!pressStartPos || e.changedTouches.length !== 1) return;
+                    const touch = e.changedTouches[0];
+                    const moved = Math.max(
+                        Math.abs(touch.clientX - pressStartPos.x),
+                        Math.abs(touch.clientY - pressStartPos.y)
+                    );
+                    const heldMs = Date.now() - pressStartAt;
+                    pressStartPos = null;
+                    if (moved <= 12 && heldMs < 400 && pressEdt) {
+                        touchEdt = pressEdt;
+                        // Let Ace move the caret first, then show the handle.
+                        setTimeout(showCursorHandle, 70);
+                    }
+                    pressEdt = null;
+                }, { passive: true });
+            }
+            attachPressHandlers(document.getElementById('editor'));
+            attachPressHandlers(document.getElementById('custom-editor-container'));
+
+            // Notebook cells scroll inside their container; the fixed
+            // handles must follow (or hide when their cell leaves view).
+            const customScrollEl = document.getElementById('custom-editor-container');
+            if (customScrollEl) {
+                customScrollEl.addEventListener('scroll', () => {
+                    requestAnimationFrame(() => {
+                        updateSelectionHandles();
+                        refreshCursorHandle();
+                    });
+                }, { passive: true });
+            }
 
             // Listen to Ace selection changes
             editor.selection.on('changeSelection', () => {
-                requestAnimationFrame(updateSelectionHandles);
+                if (handleEditor() !== editor) return;
+                requestAnimationFrame(() => {
+                    updateSelectionHandles();
+                    const range = editor.getSelectionRange();
+                    if (range && !range.isEmpty()) {
+                        hideCursorHandle();
+                    } else {
+                        refreshCursorHandle();
+                    }
+                });
             });
 
             // Update handles on scroll
             editor.session.on('changeScrollTop', () => {
-                requestAnimationFrame(updateSelectionHandles);
+                requestAnimationFrame(() => {
+                    updateSelectionHandles();
+                    refreshCursorHandle();
+                });
             });
             editor.session.on('changeScrollLeft', () => {
-                requestAnimationFrame(updateSelectionHandles);
+                requestAnimationFrame(() => {
+                    updateSelectionHandles();
+                    refreshCursorHandle();
+                });
             });
         }
 
@@ -1161,8 +1770,9 @@
         }
 
         function updateSelectionHandles() {
-            if (!editor || !startHandle || !endHandle || !actionBar) return;
-            const range = editor.getSelectionRange();
+            const edt = handleEditor();
+            if (!edt || !startHandle || !endHandle || !actionBar) return;
+            const range = edt.getSelectionRange();
             if (!range || range.isEmpty()) {
                 hideSelectionUI();
                 return;
@@ -1170,15 +1780,15 @@
 
             const startPos = range.start;
             const endPos = range.end;
-            const startCoord = editor.renderer.textToScreenCoordinates(startPos.row, startPos.column);
-            const endCoord = editor.renderer.textToScreenCoordinates(endPos.row, endPos.column);
-            const lineHeight = editor.renderer.lineHeight || 20;
+            const startCoord = edt.renderer.textToScreenCoordinates(startPos.row, startPos.column);
+            const endCoord = edt.renderer.textToScreenCoordinates(endPos.row, endPos.column);
+            const lineHeight = edt.renderer.lineHeight || 20;
 
-            const editorRect = document.getElementById('editor').getBoundingClientRect();
+            const editorRect = handleEditorRect(edt);
 
             // Check if any portion of the selection intersects the visible viewport
-            const firstRow = editor.renderer.getFirstFullyVisibleRow();
-            const lastRow = editor.renderer.getLastFullyVisibleRow();
+            const firstRow = edt.renderer.getFirstFullyVisibleRow();
+            const lastRow = edt.renderer.getLastFullyVisibleRow();
             const isRangeInView = (endPos.row >= firstRow && startPos.row <= lastRow);
 
             if (!isRangeInView) {
@@ -1232,7 +1842,7 @@
             }
 
             // Clamp within visible editor bounds
-            barY = Math.max(editorRect.top + 10, Math.min(editorRect.bottom - barHeight - 10, barY));
+            barY = Math.max(10, Math.min(window.innerHeight - barHeight - 10, barY));
 
             actionBar.style.left = barX + 'px';
             actionBar.style.top = barY + 'px';
@@ -1245,7 +1855,33 @@
         window.__extensionCallbacks = {};
         window.__extensionKernelCallbacks = {};
         window.__extensionProcessCallbacks = {};
-        let __nextCallbackId = 1;
+
+        // Per-extension resources (commands, listeners, processes, kernels)
+        // so unloadExtension can actually clean everything up.
+        const extResources = {};
+        function resourcesFor(extId) {
+            if (!extResources[extId]) {
+                extResources[extId] = {
+                    commands: [], listeners: [], processes: {}, kernels: {}
+                };
+            }
+            return extResources[extId];
+        }
+
+        // Unguessable ids: callback/process registries are shared, so
+        // sequential ids would let one extension hijack another's callbacks.
+        function randomId(prefix) {
+            const bytes = new Uint8Array(12);
+            (window.crypto || {}).getRandomValues
+                ? window.crypto.getRandomValues(bytes)
+                : bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); });
+            return prefix + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // POSIX single-quote escaping for spawn argv.
+        function shellQuoteArg(value) {
+            return "'" + String(value).replace(/'/g, "'\\''") + "'";
+        }
 
         window.__extensionCallback = function(callbackId, exitCode, stdout, stderr) {
             const cb = window.__extensionCallbacks[callbackId];
@@ -1280,25 +1916,37 @@
                     console.error("Error in extension process callback:", e);
                 }
             }
+            if (event === 'exit' || event === 'error') {
+                delete window.__extensionProcessCallbacks[processId];
+            }
         };
 
-        function createExtensionApi(extId) {
+        // The capability token is captured only by this closure. It is never
+        // stored on window/activeExtensions, so another extension naming this
+        // extId cannot authenticate to the bridge as this extension.
+        function createExtensionApi(extId, extToken, permissions) {
+            const perms = new Set(permissions || []);
+            const hasEditor = perms.has('editor:access');
+            const denied = () => { throw new Error('Missing permission: editor:access'); };
             return {
                 id: extId,
                 editor: {
-                    getValue: () => editor ? editor.getValue() : "",
+                    getValue: () => { if (!hasEditor) denied(); return editor ? editor.getValue() : ""; },
                     setValue: (val) => {
+                        if (!hasEditor) denied();
                         if (!editor) return;
                         isProgrammaticChange = true;
                         editor.setValue(val, -1);
                         isProgrammaticChange = false;
                     },
-                    getSelectedText: () => editor ? editor.getSelectedText() : "",
+                    getSelectedText: () => { if (!hasEditor) denied(); return editor ? editor.getSelectedText() : ""; },
                     replaceSelection: (text) => {
+                        if (!hasEditor) denied();
                         if (!editor) return;
                         editor.insert(text);
                     },
                     insert: (text) => {
+                        if (!hasEditor) denied();
                         if (!editor) return;
                         editor.insert(text);
                     },
@@ -1310,15 +1958,19 @@
                     getFilePath: () => currentFilePath,
                     getFileName: () => currentFilePath.split('/').pop(),
                     addCommand: (cmd) => {
+                        if (!hasEditor) denied();
                         if (!editor) return;
+                        const commandName = extId + "_" + (cmd.name || cmd.id);
                         editor.commands.addCommand({
-                            name: extId + "_" + (cmd.name || cmd.id),
+                            name: commandName,
                             bindKey: cmd.bindKey,
                             exec: () => cmd.exec && cmd.exec(editor)
                         });
+                        resourcesFor(extId).commands.push(commandName);
                     },
                     // Embedded Editor Factory: pre-configured Ace editor instance with auto-brackets & live suggestions
                     createEmbeddedEditor: (containerEl, options) => {
+                        if (!hasEditor) denied();
                         if (!containerEl) throw new Error("Container element required");
                         options = options || {};
                         const mode = options.mode || "python";
@@ -1352,6 +2004,9 @@
                         }
                         edt.on('focus', () => {
                             window.lastFocusedEmbeddedEditor = edt;
+                            if (window.__anlixTouchEditorFocused) {
+                                window.__anlixTouchEditorFocused(edt);
+                            }
                             if (typeof window.updateUndoRedoStatus === 'function') {
                                 window.updateUndoRedoStatus();
                             }
@@ -1362,6 +2017,21 @@
                                     window.updateUndoRedoStatus();
                                 }
                             }, 50);
+                        });
+                        edt.selection.on('changeSelection', () => {
+                            if (window.__anlixTouchEditorChanged) {
+                                window.__anlixTouchEditorChanged(edt);
+                            }
+                        });
+                        edt.session.on('changeScrollTop', () => {
+                            if (window.__anlixTouchEditorChanged) {
+                                window.__anlixTouchEditorChanged(edt);
+                            }
+                        });
+                        edt.session.on('changeScrollLeft', () => {
+                            if (window.__anlixTouchEditorChanged) {
+                                window.__anlixTouchEditorChanged(edt);
+                            }
                         });
                         edt.session.on('change', () => {
                             if (typeof options.onChange === 'function') {
@@ -1388,6 +2058,7 @@
                 },
                 customEditor: {
                     registerProvider: (providerId, providerDef) => {
+                        if (!hasEditor) denied();
                         const fullId = extId + "." + providerId;
                         window.customEditorProviders[fullId] = {
                             id: fullId,
@@ -1410,24 +2081,31 @@
                     },
                     unregisterProvider: (providerId) => {
                         const fullId = extId + "." + providerId;
+                        const wasActive = activeCustomEditor &&
+                            activeCustomEditor.providerId === fullId;
+                        const content = wasActive ? window.editorGetContent() : "";
                         delete window.customEditorProviders[fullId];
-                        if (activeCustomEditor && activeCustomEditor.providerId === fullId) {
-                            window.editorSetFile(currentFilePath, "", "text");
+                        if (wasActive) {
+                            window.editorSetFile(currentFilePath, content, "text");
                         }
                     }
                 },
                 workspace: {
                     onDidOpenFile: (listener) => {
                         workspaceListeners.onDidOpenFile.push(listener);
+                        resourcesFor(extId).listeners.push(['onDidOpenFile', listener]);
                     },
                     onWillSaveFile: (listener) => {
                         workspaceListeners.onWillSaveFile.push(listener);
+                        resourcesFor(extId).listeners.push(['onWillSaveFile', listener]);
                     },
                     onDidSaveFile: (listener) => {
                         workspaceListeners.onDidSaveFile.push(listener);
+                        resourcesFor(extId).listeners.push(['onDidSaveFile', listener]);
                     },
                     onDidChangeActiveTab: (listener) => {
                         workspaceListeners.onDidChangeActiveTab.push(listener);
+                        resourcesFor(extId).listeners.push(['onDidChangeActiveTab', listener]);
                     },
                     markDirty: () => {
                         isDirty = true;
@@ -1438,20 +2116,20 @@
                     getCurrentFilePath: () => currentFilePath,
                     getExtensionDir: () => {
                         if (window.ExtensionBridge && window.ExtensionBridge.getExtensionDir) {
-                            return window.ExtensionBridge.getExtensionDir(extId);
+                            return window.ExtensionBridge.getExtensionDir(extId, extToken);
                         }
                         return "";
                     },
                     fs: {
                         readFile: (path) => {
                             if (window.ExtensionBridge && window.ExtensionBridge.readFile) {
-                                return window.ExtensionBridge.readFile(extId, path);
+                                return window.ExtensionBridge.readFile(extId, extToken, path);
                             }
                             return "";
                         },
                         writeFile: (path, content) => {
                             if (window.ExtensionBridge && window.ExtensionBridge.writeFile) {
-                                return window.ExtensionBridge.writeFile(extId, path, content);
+                                return window.ExtensionBridge.writeFile(extId, extToken, path, content);
                             }
                             return false;
                         }
@@ -1460,20 +2138,33 @@
                 process: {
                     spawn: (command, args, options) => {
                         options = options || {};
-                        const procId = "proc_" + (__nextCallbackId++);
+                        const procId = randomId("proc_");
+                        // The host scopes process ids per extension and echoes
+                        // the scoped id back; register under that exact key.
+                        const scopedId = "ext_" + extId + "_" + procId;
                         const allArgs = args || [];
-                        const cmdStr = [command].concat(allArgs).join(" ");
+                        // With argv present, quote every element so filenames
+                        // containing spaces/;/$(...) cannot inject shell code.
+                        // Without argv the command is a shell snippet by design
+                        // (the caller already holds exec:linux).
+                        const cmdStr = allArgs.length > 0
+                            ? [command].concat(allArgs).map(shellQuoteArg).join(" ")
+                            : String(command);
                         const listeners = { stdout: [], stderr: [], exit: [], error: [], spawned: [] };
 
-                        window.__extensionProcessCallbacks[procId] = (event, data) => {
+                        window.__extensionProcessCallbacks[scopedId] = (event, data) => {
                             const list = listeners[event] || [];
                             list.forEach(fn => {
                                 try { fn(data); } catch (e) { console.error("Process listener error:", e); }
                             });
+                            if (event === 'exit' || event === 'error') {
+                                delete resourcesFor(extId).processes[procId];
+                            }
                         };
+                        resourcesFor(extId).processes[procId] = scopedId;
 
                         if (window.ExtensionBridge && window.ExtensionBridge.spawnProcess) {
-                            window.ExtensionBridge.spawnProcess(extId, procId, cmdStr, options.cwd || null);
+                            window.ExtensionBridge.spawnProcess(extId, extToken, procId, cmdStr, options.cwd || null);
                         }
 
                         return {
@@ -1484,58 +2175,67 @@
                             },
                             write: function(data) {
                                 if (window.ExtensionBridge && window.ExtensionBridge.writeProcessStdin) {
-                                    return window.ExtensionBridge.writeProcessStdin(extId, procId, data);
+                                    return window.ExtensionBridge.writeProcessStdin(extId, extToken, procId, data);
                                 }
                                 return false;
                             },
                             kill: function() {
+                                let result = false;
                                 if (window.ExtensionBridge && window.ExtensionBridge.killProcess) {
-                                    return window.ExtensionBridge.killProcess(extId, procId);
+                                    result = window.ExtensionBridge.killProcess(extId, extToken, procId);
                                 }
-                                return false;
+                                delete window.__extensionProcessCallbacks[scopedId];
+                                delete resourcesFor(extId).processes[procId];
+                                return result;
                             }
                         };
                     }
                 },
                 kernel: {
                     startSession: (sessionId, callback) => {
-                        const cbId = "kcb_" + (__nextCallbackId++);
+                        const cbId = randomId("kcb_");
                         if (callback) window.__extensionKernelCallbacks[cbId] = callback;
+                        resourcesFor(extId).kernels[sessionId] = true;
                         if (window.ExtensionBridge && window.ExtensionBridge.startKernelSession) {
-                            window.ExtensionBridge.startKernelSession(extId, sessionId, cbId);
+                            window.ExtensionBridge.startKernelSession(extId, extToken, sessionId, cbId);
                         } else if (callback) {
+                            delete window.__extensionKernelCallbacks[cbId];
                             callback({ ok: false, message: "ExtensionBridge kernel unavailable" });
                         }
                     },
                     execute: (sessionId, code, callback) => {
-                        const cbId = "kcb_" + (__nextCallbackId++);
-                        const reqId = "req_" + (__nextCallbackId++);
+                        const cbId = randomId("kcb_");
+                        const reqId = randomId("req_");
                         if (callback) window.__extensionKernelCallbacks[cbId] = callback;
+                        resourcesFor(extId).kernels[sessionId] = true;
                         if (window.ExtensionBridge && window.ExtensionBridge.executeInKernel) {
-                            window.ExtensionBridge.executeInKernel(extId, sessionId, code, reqId, cbId);
+                            window.ExtensionBridge.executeInKernel(extId, extToken, sessionId, code, reqId, cbId);
                         } else if (callback) {
+                            delete window.__extensionKernelCallbacks[cbId];
                             callback({ status: "error", error: "ExtensionBridge kernel unavailable" });
                         }
                     },
                     restart: (sessionId, callback) => {
-                        const cbId = "kcb_" + (__nextCallbackId++);
+                        const cbId = randomId("kcb_");
                         if (callback) window.__extensionKernelCallbacks[cbId] = callback;
                         if (window.ExtensionBridge && window.ExtensionBridge.restartKernelSession) {
-                            window.ExtensionBridge.restartKernelSession(extId, sessionId, cbId);
+                            window.ExtensionBridge.restartKernelSession(extId, extToken, sessionId, cbId);
                         } else if (callback) {
+                            delete window.__extensionKernelCallbacks[cbId];
                             callback({ status: "error", error: "ExtensionBridge kernel unavailable" });
                         }
                     },
                     stop: (sessionId) => {
+                        delete resourcesFor(extId).kernels[sessionId];
                         if (window.ExtensionBridge && window.ExtensionBridge.stopKernelSession) {
-                            window.ExtensionBridge.stopKernelSession(extId, sessionId);
+                            window.ExtensionBridge.stopKernelSession(extId, extToken, sessionId);
                         }
                     }
                 },
                 ui: {
                     showToast: (msg) => {
                         if (window.ExtensionBridge && window.ExtensionBridge.showToast) {
-                            window.ExtensionBridge.showToast(extId, msg);
+                            window.ExtensionBridge.showToast(extId, extToken, msg);
                         }
                     },
                     showConfirm: (title, message, onConfirm, onCancel) => {
@@ -1546,26 +2246,41 @@
                         modal = document.createElement('div');
                         modal.id = modalId;
                         modal.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;";
-                        modal.innerHTML = `
-                            <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;width:100%;max-width:380px;box-shadow:0 8px 24px rgba(0,0,0,0.6);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">
-                                <div style="padding:14px 16px;border-bottom:1px solid #21262d;">
-                                    <h3 style="margin:0;font-size:15px;color:#e6edf3;">${title || "Confirm"}</h3>
-                                </div>
-                                <div style="padding:14px 16px;color:#8b949e;font-size:13px;line-height:1.5;">
-                                    <p style="margin:0;">${message || "Are you sure?"}</p>
-                                </div>
-                                <div style="padding:12px 16px;border-top:1px solid #21262d;display:flex;align-items:center;justify-content:flex-end;gap:8px;background:#0d1117;">
-                                    <button id="ext-modal-cancel" style="padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;">Cancel</button>
-                                    <button id="ext-modal-confirm" style="padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;background:#da3633;color:#fff;border:1px solid #f85149;">Confirm</button>
-                                </div>
-                            </div>
-                        `;
+                        // Built with textContent: title/message are data, never HTML.
+                        const card = document.createElement('div');
+                        card.style.cssText = "background:#161b22;border:1px solid #30363d;border-radius:10px;width:100%;max-width:380px;box-shadow:0 8px 24px rgba(0,0,0,0.6);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,sans-serif;";
+                        const header = document.createElement('div');
+                        header.style.cssText = "padding:14px 16px;border-bottom:1px solid #21262d;";
+                        const heading = document.createElement('h3');
+                        heading.style.cssText = "margin:0;font-size:15px;color:#e6edf3;";
+                        heading.textContent = title || "Confirm";
+                        header.appendChild(heading);
+                        const body = document.createElement('div');
+                        body.style.cssText = "padding:14px 16px;color:#8b949e;font-size:13px;line-height:1.5;";
+                        const text = document.createElement('p');
+                        text.style.cssText = "margin:0;white-space:pre-wrap;";
+                        text.textContent = message || "Are you sure?";
+                        body.appendChild(text);
+                        const footer = document.createElement('div');
+                        footer.style.cssText = "padding:12px 16px;border-top:1px solid #21262d;display:flex;align-items:center;justify-content:flex-end;gap:8px;background:#0d1117;";
+                        const cancelBtn = document.createElement('button');
+                        cancelBtn.textContent = "Cancel";
+                        cancelBtn.style.cssText = "padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;";
+                        const confirmBtn = document.createElement('button');
+                        confirmBtn.textContent = "Confirm";
+                        confirmBtn.style.cssText = "padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;background:#da3633;color:#fff;border:1px solid #f85149;";
+                        footer.appendChild(cancelBtn);
+                        footer.appendChild(confirmBtn);
+                        card.appendChild(header);
+                        card.appendChild(body);
+                        card.appendChild(footer);
+                        modal.appendChild(card);
                         document.body.appendChild(modal);
-                        document.getElementById('ext-modal-cancel').onclick = () => {
+                        cancelBtn.onclick = () => {
                             modal.remove();
                             if (onCancel) onCancel();
                         };
-                        document.getElementById('ext-modal-confirm').onclick = () => {
+                        confirmBtn.onclick = () => {
                             modal.remove();
                             if (onConfirm) onConfirm();
                         };
@@ -1603,39 +2318,40 @@
                 },
                 terminal: {
                     exec: (command, callback) => {
-                        const cbId = "cb_" + (__nextCallbackId++);
+                        const cbId = randomId("cb_");
                         if (callback) {
                             window.__extensionCallbacks[cbId] = callback;
                         }
                         if (window.ExtensionBridge && window.ExtensionBridge.executeLinuxCommand) {
-                            window.ExtensionBridge.executeLinuxCommand(extId, command, cbId);
+                            window.ExtensionBridge.executeLinuxCommand(extId, extToken, command, cbId);
                         } else if (callback) {
+                            delete window.__extensionCallbacks[cbId];
                             callback(-1, "", "ExtensionBridge not available");
                         }
                     },
                     sendToConsole: (command) => {
                         if (window.ExtensionBridge && window.ExtensionBridge.sendToTerminal) {
-                            window.ExtensionBridge.sendToTerminal(extId, command);
+                            window.ExtensionBridge.sendToTerminal(extId, extToken, command);
                         }
                     }
                 },
                 storage: {
                     get: (key) => {
                         if (window.ExtensionBridge && window.ExtensionBridge.getSetting) {
-                            return window.ExtensionBridge.getSetting(extId, key);
+                            return window.ExtensionBridge.getSetting(extId, extToken, key);
                         }
                         return "";
                     },
                     set: (key, value) => {
                         if (window.ExtensionBridge && window.ExtensionBridge.saveSetting) {
-                            window.ExtensionBridge.saveSetting(extId, key, String(value));
+                            window.ExtensionBridge.saveSetting(extId, extToken, key, String(value));
                         }
                     }
                 }
             };
         }
 
-        window.loadExtension = function(extId, scriptCode, cssCode) {
+        window.loadExtension = function(extId, scriptCode, cssCode, extToken, permissions) {
             try {
                 if (window.activeExtensions[extId]) {
                     window.unloadExtension(extId);
@@ -1648,14 +2364,15 @@
                     document.head.appendChild(styleEl);
                 }
 
-                const api = createExtensionApi(extId);
+                const api = Object.freeze(createExtensionApi(extId, extToken, permissions));
                 const extFactory = new Function("ide", "module", "exports", scriptCode + "\n; return (typeof module !== 'undefined' && module.exports && Object.keys(module.exports).length > 0) ? module.exports : (typeof extension !== 'undefined' ? extension : null);");
                 const module = { exports: {} };
                 const instance = extFactory(api, module, module.exports);
                 const extInstance = instance || module.exports;
 
+                // The api object (and its token closure) is deliberately not
+                // stored here: other extensions must not reach it.
                 window.activeExtensions[extId] = {
-                    api: api,
                     instance: extInstance
                 };
 
@@ -1664,14 +2381,27 @@
                 }
 
                 console.log("Extension loaded:", extId);
-                return true;
+                return "ok";
             } catch (err) {
                 console.error("Failed to load extension " + extId + ":", err);
+                // Clean up anything half-registered so a failed extension
+                // does not leave a broken provider behind, and report the
+                // reason to the host for Extension Manager.
+                try { window.unloadExtension(extId); } catch (e) {}
                 if (window.ExtensionBridge) {
-                    window.ExtensionBridge.showToast(extId, "Extension error (" + extId + "): " + err.message);
+                    window.ExtensionBridge.showToast(extId, extToken, "Extension error (" + extId + "): " + err.message);
                 }
-                return false;
+                return "error: " + (err && err.message ? err.message : String(err));
             }
+        };
+
+        // Host probe: did this extension actually register a custom
+        // editor provider? Catches the silent case where init() ran but
+        // registerProvider was never called or was denied.
+        window.extensionHasCustomEditorProvider = function(extId) {
+            const prefix = extId + ".";
+            return Object.keys(window.customEditorProviders || {})
+                .some(id => id.startsWith(prefix));
         };
 
         window.unloadExtension = function(extId) {
@@ -1689,6 +2419,37 @@
                 const extThemes = document.querySelectorAll("[id^='theme-style-" + extId + "-']");
                 extThemes.forEach(t => t.remove());
 
+                const resources = extResources[extId] || {
+                    commands: [], listeners: [], processes: {}, kernels: {}
+                };
+
+                // Workspace listeners registered by this extension.
+                resources.listeners.forEach(([eventName, listener]) => {
+                    const list = workspaceListeners[eventName] || [];
+                    const idx = list.indexOf(listener);
+                    if (idx >= 0) list.splice(idx, 1);
+                });
+
+                // Ace commands registered by this extension.
+                if (editor && editor.commands && editor.commands.removeCommand) {
+                    resources.commands.forEach(name => {
+                        try { editor.commands.removeCommand(name); } catch (e) {}
+                    });
+                }
+
+                // Spawned processes: drop callbacks (host kills them when the
+                // token is revoked / IDE closes; here we stop delivering).
+                Object.values(resources.processes).forEach(scopedId => {
+                    delete window.__extensionProcessCallbacks[scopedId];
+                });
+
+                // Active custom editor owned by this extension: unmount it
+                // and hand the current content back to the plain editor.
+                const ownsActiveEditor = activeCustomEditor &&
+                    activeCustomEditor.providerId &&
+                    activeCustomEditor.providerId.startsWith(extId + ".");
+                const activeContent = ownsActiveEditor ? window.editorGetContent() : null;
+
                 // Unregister custom editor providers registered by this extension
                 for (const pid in window.customEditorProviders) {
                     if (pid.startsWith(extId + ".")) {
@@ -1696,6 +2457,11 @@
                     }
                 }
 
+                if (ownsActiveEditor) {
+                    window.editorSetFile(currentFilePath, activeContent || "", "text");
+                }
+
+                delete extResources[extId];
                 delete window.activeExtensions[extId];
                 console.log("Extension unloaded:", extId);
                 return true;
@@ -1704,6 +2470,30 @@
                 return false;
             }
         };
+
+        // Host entry points and callback dispatchers must not be replaceable
+        // by extension code (e.g. wrapping loadExtension to capture the next
+        // extension's capability token).
+        ['loadExtension', 'unloadExtension', '__extensionCallback',
+         '__extensionKernelCallback', '__extensionProcessCallback',
+         'activeExtensions', 'customEditorProviders',
+         '__extensionCallbacks', '__extensionKernelCallbacks',
+         '__extensionProcessCallbacks',
+         'editorSetFile', 'editorGetContent', 'editorMarkClean',
+         'editorWillSaveFile', 'editorRunCustomEditor', 'editorInsert',
+         'editorUndo', 'editorRedo', 'editorFind', 'editorSetTheme',
+         'editorSetFontSize', 'editorSetWordWrap',
+         'editorGetSelectedText', 'editorDeleteSelectedText'].forEach(name => {
+            try {
+                Object.defineProperty(window, name, {
+                    value: window[name],
+                    writable: false,
+                    configurable: false
+                });
+            } catch (e) {}
+        });
+        try { Object.freeze(window.IdeBridge); } catch (e) {}
+        try { Object.freeze(window.ExtensionBridge); } catch (e) {}
     </script>
 </body>
 </html>

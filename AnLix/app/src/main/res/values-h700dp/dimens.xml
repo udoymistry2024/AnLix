@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setup v3, tall screens (700dp+ available height): fuller rows and ring;
+         remaining height is shared between the zone gaps, never one big spacer. -->
+    <dimen name="setup_title_size">30sp</dimen>
+    <dimen name="setup_step_title_size">26sp</dimen>
+    <dimen name="setup_percent_size">40sp</dimen>
+    <dimen name="setup_ring_size">184dp</dimen>
+    <dimen name="setup_badge_size">64dp</dimen>
+    <dimen name="setup_icon_tile_size">40dp</dimen>
+    <dimen name="setup_row_min_height">76dp</dimen>
+    <dimen name="setup_step_row_min_height">62dp</dimen>
+    <dimen name="setup_installed_row_min_height">68dp</dimen>
+    <dimen name="setup_explore_row_min_height">60dp</dimen>
+    <dimen name="setup_cta_height">56dp</dimen>
+    <dimen name="setup_summary_padding">14dp</dimen>
+    <dimen name="setup_gap_base">8dp</dimen>
+    <dimen name="setup_row_title_size">15sp</dimen>
+    <dimen name="setup_row_sub_size">13sp</dimen>
+    <dimen name="setup_row_padding_v">8dp</dimen>
+</resources>

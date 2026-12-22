@@ -8,7 +8,7 @@
     android:keepScreenOn="true">
 
     <!-- VNC Native Linux Framebuffer Canvas View -->
-    <com.mobilelinux.ui.VncCanvasView
+    <com.anlix.shell.ui.VncCanvasView
         android:id="@+id/vnc_canvas"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
@@ -170,7 +170,7 @@
     </HorizontalScrollView>
 
     <!-- Draggable Floating Controls Overlay (Left Click, Right Click, Scroll, Exit) -->
-    <com.mobilelinux.ui.FloatingDesktopControlsView
+    <com.anlix.shell.ui.FloatingDesktopControlsView
         android:id="@+id/floating_controls"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -190,78 +190,97 @@
         android:inputType="textNoSuggestions"
         android:textColor="@android:color/transparent" />
 
-    <!-- Loading / Booting Desktop Environment Overlay -->
-    <LinearLayout
+    <!-- Loading / Booting Desktop Environment Overlay.
+         The card is centred with equal 24dp side margins and a 420dp
+         max width (ConstraintLayout), so on wide landscape displays it
+         stays a reasonable card in the middle instead of stretching
+         almost edge to edge and shifting off-centre; on narrow portrait
+         displays it simply fills the space between the margins. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layout_loading"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:background="@drawable/bg_desktop_floating_dock"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <ProgressBar
-            android:id="@+id/progress_loading"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:indeterminateTint="#3FB950" />
-
-        <TextView
-            android:id="@+id/tv_loading_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="Starting XFCE4 Desktop &amp; TigerVNC..."
-            android:textColor="#C9D1D9"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_loading_sub"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Initializing local display server :1"
-            android:textColor="#8B949E"
-            android:textSize="12sp" />
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <LinearLayout
-            android:id="@+id/layout_error_actions"
-            android:layout_width="wrap_content"
+            android:id="@+id/layout_loading_card"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:background="@drawable/bg_desktop_floating_dock"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:visibility="gone">
+            android:orientation="vertical"
+            android:padding="24dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="420dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_retry_error"
-                style="@style/Widget.Material3.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginEnd="10dp"
-                android:backgroundTint="#238636"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Retry"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                app:cornerRadius="8dp" />
+            <ProgressBar
+                android:id="@+id/progress_loading"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:indeterminateTint="#3FB950" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_exit_error"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+            <TextView
+                android:id="@+id/tv_loading_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:layout_marginTop="14dp"
+                android:text="Starting XFCE4 Desktop &amp; TigerVNC..."
+                android:textColor="#C9D1D9"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_loading_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:layout_marginTop="4dp"
+                android:text="Initializing local display server :1"
+                android:textColor="#8B949E"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/layout_error_actions"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:strokeColor="#DA3633"
-                android:text="Exit"
-                android:textColor="#F85149"
-                android:textSize="13sp"
-                app:cornerRadius="8dp" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_retry_error"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="10dp"
+                    android:backgroundTint="#238636"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Retry"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    app:cornerRadius="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_exit_error"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:strokeColor="#DA3633"
+                    android:text="Exit"
+                    android:textColor="#F85149"
+                    android:textSize="13sp"
+                    app:cornerRadius="8dp" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </FrameLayout>

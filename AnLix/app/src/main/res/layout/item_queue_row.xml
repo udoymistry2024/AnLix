@@ -29,8 +29,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:fontFamily="@font/inter_bold"
-            android:maxLines="1"
+            android:fontFamily="sans-serif"
+            android:textStyle="bold"
+            android:maxLines="2"
             android:textColor="@color/text_primary"
             android:textSize="14sp"
             tools:text="NumPy" />
@@ -41,8 +42,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
-            android:fontFamily="@font/inter_regular"
-            android:maxLines="2"
+            android:fontFamily="sans-serif"
+            android:maxLines="3"
             android:textColor="@color/setup_text_muted"
             android:textSize="12sp"
             tools:text="Downloading python3-numpy…" />
@@ -73,7 +74,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:fontFamily="@font/inter_bold"
+                android:fontFamily="sans-serif"
+                android:textStyle="bold"
                 android:gravity="end"
                 android:minWidth="38dp"
                 android:textColor="@color/accent_green"
@@ -100,19 +102,6 @@
         tools:visibility="visible" />
 
     <ImageButton
-        android:id="@+id/btn_row_copy"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_marginStart="6dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Copy log"
-        android:padding="6dp"
-        android:src="@drawable/ic_copy"
-        android:visibility="gone"
-        app:tint="@color/text_secondary"
-        tools:visibility="visible" />
-
-    <ImageButton
         android:id="@+id/btn_row_remove"
         android:layout_width="32dp"
         android:layout_height="32dp"
@@ -133,9 +122,10 @@
         android:background="@drawable/bg_queue_action_cancel"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="@font/inter_bold"
+        android:fontFamily="sans-serif"
+        android:textStyle="bold"
         android:gravity="center"
-        android:minWidth="72dp"
+        android:minWidth="64dp"
         android:paddingStart="14dp"
         android:paddingTop="7dp"
         android:paddingEnd="14dp"

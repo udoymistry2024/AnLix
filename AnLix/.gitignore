@@ -37,3 +37,15 @@ captures/
 *~
 *.swp
 *.bak
+
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+google-services.json
+credentials.env
+credentials.ps1

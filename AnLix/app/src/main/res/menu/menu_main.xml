@@ -40,6 +40,13 @@
         android:visible="false" />
 
     <item
+        android:id="@+id/action_files"
+        android:title="Files"
+        app:showAsAction="never"
+        android:orderInCategory="89"
+        android:visible="false" />
+
+    <item
         android:id="@+id/action_libraries"
         android:title="Libraries &amp; Packages"
         app:showAsAction="never"

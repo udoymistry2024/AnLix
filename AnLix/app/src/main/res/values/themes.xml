@@ -61,18 +61,121 @@
         <item name="android:letterSpacing">0.0</item>
     </style>
 
-    <!-- Setup primary CTA -->
+    <!-- Setup primary CTA: flat green, Settings-style -->
     <style name="Widget.AnLix.SetupPrimaryButton" parent="Widget.MaterialComponents.Button">
         <item name="backgroundTint">@color/accent_green</item>
         <item name="android:textColor">@color/colorOnPrimary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">52dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="cornerRadius">16dp</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="rippleColor">#330D1117</item>
+    </style>
+
+    <!-- Setup flow typography: system sans, never monospace -->
+    <style name="Widget.AnLix.SetupRowTitle" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupRowSub" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">3dp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupChip" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minWidth">72dp</item>
+        <item name="android:background">@drawable/bg_setup_action_pill</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textColor">@color/accent_green</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- Setup v3 shared typography (guided-setup composition, Settings DNA) -->
+    <style name="Widget.AnLix.SetupEyebrow" parent="android:Widget.TextView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textColor">@color/accent_green</item>
+        <item name="android:textSize">12.5sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupTitle" parent="android:Widget.TextView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">@dimen/setup_title_size</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupBody" parent="android:Widget.TextView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">14.5sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupSection" parent="android:Widget.TextView">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/accent_green</item>
+        <item name="android:textSize">13.5sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupSummaryValue" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupSummaryLabel" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.AnLix.SetupPill" parent="android:Widget.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_setup_status_pill</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:paddingStart">13dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingEnd">13dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">@color/setup_text_muted</item>
+        <item name="android:textSize">12.5sp</item>
     </style>
 
     <!-- Outlined button -->
@@ -112,20 +215,33 @@
         <item name="android:textColor">@color/text_primary</item>
     </style>
 
-    <!-- Dialog -->
+    <!-- Dialog fallback theme. App popups use the shared CustomDialog
+         component; this only covers any dialog Android/the preference
+         library still creates itself, so it cannot fall back to the
+         stock grey square Material look. -->
     <style name="Theme.AnLix.Dialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:textColorHint">@color/text_hint</item>
         <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorSurface">@color/card_bg</item>
+        <item name="colorSurface">@color/extra_keys_bg</item>
+        <item name="colorSurfaceContainerHigh">@color/extra_keys_bg</item>
         <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.AnLix.Dialog</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.AnLix.Dialog</item>
     </style>
 
     <style name="ShapeAppearance.AnLix.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <!-- File manager image thumbnail corners, matching the icon tile radius -->
+    <style name="ShapeAppearance.AnLix.FileThumb" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
     </style>
 
     <style name="Theme.AnLix.CustomDialog" parent="Theme.MaterialComponents.DayNight.Dialog">
@@ -158,7 +274,7 @@
 
     <!-- Downloads monitor section header -->
     <style name="QueueSectionHeader">
-        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0.12</item>
         <item name="android:textColor">@color/setup_text_muted</item>
         <item name="android:textSize">11sp</item>
@@ -167,7 +283,7 @@
     <!-- Downloads tab pill, unselected look; the selected pill is styled in code -->
     <style name="DownloadsTabPill" parent="Widget.MaterialComponents.Button.UnelevatedButton">
         <item name="android:backgroundTint">@color/card_bg</item>
-        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:paddingStart">12dp</item>

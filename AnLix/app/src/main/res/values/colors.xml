@@ -11,7 +11,7 @@
     <!-- Text colors -->
     <color name="text_primary">#E6EDF3</color>
     <color name="text_secondary">#8B949E</color>
-    <color name="text_hint">#484F58</color>
+    <color name="text_hint">#8B949E</color>
 
     <!-- Accent colors — GitHub-inspired dark palette -->
     <color name="accent_blue">#58A6FF</color>
@@ -43,6 +43,11 @@
     <color name="setup_text_muted">#9AA7B6</color>
     <color name="setup_green_soft">#1B3A28</color>
     <color name="setup_blue_soft">#14283D</color>
+    <color name="setup_accent_bright">#56D364</color>
+    <color name="setup_accent_deep">#2EA043</color>
+    <color name="setup_amber">#E8B33D</color>
+    <color name="setup_purple_soft">#241A38</color>
+    <color name="setup_purple_stroke">#3D2C5C</color>
 
     <!-- Status bar -->
     <color name="status_bar_color">#0D1117</color>

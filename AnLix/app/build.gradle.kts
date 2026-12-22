@@ -11,15 +11,31 @@ val versionFile = rootProject.file("version.properties")
 val versionProps = Properties().apply {
     if (versionFile.isFile) versionFile.inputStream().use { load(it) }
 }
-val appVersionCode = versionProps.getProperty("versionCode")?.toIntOrNull() ?: 1
+val releaseVersionCode = versionProps.getProperty("versionCode")?.toIntOrNull() ?: 1
+// Debug deliveries pass -Panlix.debugVersionCode=N (incremented every build
+// handed to the tester) so each new debug APK updates the previous one in
+// place. Release builds never pass it and keep version.properties untouched.
+val appVersionCode = providers.gradleProperty("anlix.debugVersionCode")
+    .orNull?.toIntOrNull() ?: releaseVersionCode
 val appVersionName = versionProps.getProperty("versionName") ?: "1.0.0"
+
+// Permanent debug signing key, kept OUTSIDE the repo in the workspace so a
+// fresh VM/HOME cannot silently mint a new debug key and break updates on
+// the tester's phone (signature conflict). Falls back to the platform
+// debug key only when the file is absent (e.g. a plain repo clone).
+val anlixDebugKeystore = listOfNotNull(
+    System.getenv("ANLIX_DEBUG_KEYSTORE_PATH")?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { file(it) },
+    rootProject.file("../../anlix-signing/anlix-debug.keystore")
+).firstOrNull { it.isFile }
 val apkOutputDir = rootProject.file(
     providers.gradleProperty("anlix.apkOutputDir").orNull ?: ".."
 )
 
 android {
-    namespace = "com.mobilelinux"
+    namespace = "com.anlix.shell"
     compileSdk = 35  // Android 15
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.anlix.shell"
@@ -38,16 +54,31 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("ML_KEYSTORE_PATH")
+            val keystorePath = System.getenv("ANLIX_KEYSTORE_PATH")?.trim()
             if (!keystorePath.isNullOrBlank()) {
                 storeFile = file(keystorePath)
-                storePassword = System.getenv("ML_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ML_KEY_ALIAS") ?: "anlix"
-                keyPassword = System.getenv("ML_KEY_PASSWORD")
+                // Blank env vars must not silently become empty passwords.
+                storePassword = System.getenv("ANLIX_KEYSTORE_PASSWORD")
+                    ?.trim()?.takeIf { it.isNotEmpty() }
+                keyAlias = System.getenv("ANLIX_KEY_ALIAS")
+                    ?.trim()?.takeIf { it.isNotEmpty() } ?: "anlix"
+                keyPassword = System.getenv("ANLIX_KEY_PASSWORD")
+                    ?.trim()?.takeIf { it.isNotEmpty() }
             }
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
+        }
+        if (anlixDebugKeystore != null) {
+            create("anlixDebug") {
+                storeFile = anlixDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
         }
     }
 
@@ -63,6 +94,9 @@ android {
         }
         debug {
             isDebuggable = true
+            if (anlixDebugKeystore != null) {
+                signingConfig = signingConfigs.getByName("anlixDebug")
+            }
         }
     }
 
@@ -87,6 +121,10 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "nonJvmMain/**"
+            excludes += "commonMain/**"
+            excludes += "META-INF/kotlin-project-structure-metadata.json"
+            pickFirsts += "META-INF/*.kotlin_module"
         }
         jniLibs {
             // proot binary packaged as .so — preserve exact bytes
@@ -114,10 +152,13 @@ android {
 // lintRelease (which only pulls in resource packaging) are unaffected.
 gradle.taskGraph.whenReady {
     val needsSigning = allTasks.any { it.name == "packageRelease" || it.name == "packageReleaseBundle" }
-    if (needsSigning && System.getenv("ML_KEYSTORE_PATH").isNullOrBlank()) {
+    val signingEnvBlank = listOf(
+        "ANLIX_KEYSTORE_PATH", "ANLIX_KEYSTORE_PASSWORD", "ANLIX_KEY_PASSWORD"
+    ).any { System.getenv(it).isNullOrBlank() }
+    if (needsSigning && signingEnvBlank) {
         throw GradleException(
-            "Release signing is not configured. Set ML_KEYSTORE_PATH, ML_KEYSTORE_PASSWORD, " +
-                "ML_KEY_PASSWORD and optionally ML_KEY_ALIAS before building a release."
+            "Release signing is not configured. Set ANLIX_KEYSTORE_PATH, ANLIX_KEYSTORE_PASSWORD, " +
+                "ANLIX_KEY_PASSWORD and optionally ANLIX_KEY_ALIAS before building a release."
         )
     }
 }
@@ -141,6 +182,14 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
         apk.copyTo(versionedApk, overwrite = true)
         logger.lifecycle("Copied release APK to ${versionedApk.absolutePath}")
 
+        // Version bump is opt-in (ANLIX_BUMP_VERSION=1): a build must not
+        // silently mutate version.properties as a side effect.
+        if (System.getenv("ANLIX_BUMP_VERSION") != "1") {
+            logger.lifecycle(
+                "Version unchanged ($appVersionName). " +
+                    "Set ANLIX_BUMP_VERSION=1 to bump for the next release."
+            )
+        } else {
         val parts = appVersionName.split(".").toMutableList()
         while (parts.size < 3) parts.add("0")
         val nextVersionName = "${parts[0]}.${parts[1]}.${(parts[2].toIntOrNull() ?: 0) + 1}"
@@ -150,6 +199,7 @@ tasks.matching { it.name == "assembleRelease" }.configureEach {
                 "versionName=$nextVersionName\n"
         )
         logger.lifecycle("Next release version: $nextVersionName (versionCode ${appVersionCode + 1})")
+        }
     }
 }
 
@@ -165,6 +215,8 @@ dependencies {
     implementation(libs.androidx.preference.ktx)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.documentfile)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.commons.compress)
     implementation(libs.tukaani.xz)

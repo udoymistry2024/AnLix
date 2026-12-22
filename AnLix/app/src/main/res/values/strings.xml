@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AnLix</string>
+    <string name="media_playback_channel">Media playback</string>
     <string name="drawer_open">Open session sidebar</string>
     <string name="drawer_close">Close session sidebar</string>
     <string name="action_new_session">New Session</string>

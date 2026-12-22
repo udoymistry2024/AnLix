@@ -27,7 +27,8 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/inter_bold"
+            android:fontFamily="sans-serif"
+            android:textStyle="bold"
             android:letterSpacing="-0.01"
             android:text="Downloads"
             android:textColor="@color/text_primary"
@@ -115,13 +116,33 @@
                     tools:text="INSTALLED" />
 
                 <TextView
+                    android:id="@+id/btn_share_logs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_setup_action_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="sans-serif"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="5dp"
+                    android:text="Share logs"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp" />
+
+                <TextView
                     android:id="@+id/btn_clear_errors"
                     android:layout_width="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_queue_action_cancel"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="@font/inter_bold"
+                    android:fontFamily="sans-serif"
+                    android:textStyle="bold"
                     android:gravity="center"
                     android:paddingStart="12dp"
                     android:paddingTop="5dp"
@@ -164,7 +185,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:fontFamily="@font/inter_medium"
+                    android:fontFamily="sans-serif-medium"
                     android:text="Nothing downloading"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
@@ -174,7 +195,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:fontFamily="@font/inter_regular"
+                    android:fontFamily="sans-serif"
                     android:gravity="center"
                     android:text="Tap Install in Libraries &amp; Packages and its progress shows up here."
                     android:textColor="@color/setup_text_muted"

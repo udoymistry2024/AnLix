@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>AnLix — Privacy Policy</h1>
-<p class="updated">Last updated: 31 October 2026</p>
+<p class="updated">Last updated: 17 December 2026</p>
 
 <p>
 AnLix (“the app”, package <code>com.anlix.shell</code>) runs a local Ubuntu
@@ -40,8 +40,10 @@ does not receive your files, terminal commands, device identifiers, or usage dat
 <h2>2. Data stored on your device</h2>
 <p>
 Your Linux workspace (the <code>AnLix/</code> folder, also available inside
-Ubuntu as <code>~/AnLix</code>), installed packages, editor files, settings, and
-session history are stored on your device. If you grant all-files access, the
+Ubuntu as <code>~/AnLix</code>), installed packages, editor files, settings,
+session history, and the in-app Dev Browser's browsing history (page titles
+and URLs, with credential-like query parameters stripped) are stored on your
+device. Browser history can be cleared from inside the browser. If you grant all-files access, the
 Linux terminal can read and write shared phone storage such as
 <code>/sdcard/Download</code>; without that grant the app uses its private
 workspace only. Files stay on your device and are never uploaded by the app.
@@ -63,40 +65,63 @@ not routed through or recorded by the developer.
 <p>
 The optional XFCE desktop (TigerVNC) listens on <code>127.0.0.1:5901</code> and
 Jupyter listens on <code>127.0.0.1:8888</code>. Both are bound to loopback and are
-not reachable from other devices on your network. They have no password by
-design, so keep them on loopback only.
+not reachable from other devices on your network. Because other apps on the
+same phone can also reach loopback, both are protected by app-generated
+secrets stored owner-only inside the Linux environment: the desktop requires
+a VNC password (it refuses to start if the password cannot be created) and
+Jupyter requires an access token.
 </p>
 
-<h2>5. Third-party software</h2>
+<h2>5. Permissions and the device bridge</h2>
+<p>
+AnLix declares permissions only for features you can trigger yourself. The
+<code>anlix</code> device bridge lets commands inside Ubuntu ask the app for
+device state or actions, for example: <code>READ_PHONE_STATE</code> (SIM and
+cellular state for <code>anlix device</code>), Bluetooth permissions
+(<code>anlix bluetooth</code>), Wi-Fi state, notifications, vibration, volume
+and ringer control, brightness/wallpaper setting, and boot/battery
+exemptions for keeping sessions alive. Optional all-files access lets the
+terminal see shared phone storage as <code>/sdcard</code>. Nothing obtained
+through these permissions is transmitted anywhere; answers go only to the
+Linux session on your device that asked.
+</p>
+<p>
+The editor and the Jupyter page in the Dev Browser can copy to and paste from
+the system clipboard when you use copy/paste there; other websites cannot.
+Downloads you start in the Dev Browser are saved to your Downloads folder by
+Android's download manager.
+</p>
+
+<h2>6. Third-party software</h2>
 <p>
 The Linux environment includes open-source packages from Ubuntu and other
 projects. Those packages are governed by their own licenses and privacy
 practices. The developer does not control and does not receive data from them.
 </p>
 
-<h2>6. Children</h2>
+<h2>7. Children</h2>
 <p>
 The app is a developer tool intended for users aged 13 and over. It is not
 directed at children and does not knowingly collect data from anyone.
 </p>
 
-<h2>7. Data deletion</h2>
+<h2>8. Data deletion</h2>
 <p>
 Because no data is collected by the developer, there is nothing to delete on a
 server. Local data can be deleted by uninstalling the app or by clearing its
 storage in Android Settings. Export your workspace first if you need it.
 </p>
 
-<h2>8. Changes</h2>
+<h2>9. Changes</h2>
 <p>
 If this policy changes, the updated version will be published at this URL with a
 new “last updated” date.
 </p>
 
-<h2>9. Contact</h2>
+<h2>10. Contact</h2>
 <p>
 Questions about this policy can be raised at
-<a href="https://github.com/udoymistry2024/MobileLinux/issues">github.com/udoymistry2024/MobileLinux/issues</a>.
+<a href="https://github.com/udoymistry2024/AnLix/issues">github.com/udoymistry2024/AnLix/issues</a>.
 </p>
 </body>
 </html>

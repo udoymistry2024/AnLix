@@ -7,15 +7,15 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 -keepattributes JavascriptInterface
--keep class com.mobilelinux.ide.extension.** { *; }
+-keep class com.anlix.shell.ide.extension.** { *; }
 
 # Keep proot process classes
--keep class com.mobilelinux.runtime.** { *; }
--keep class com.mobilelinux.terminal.** { *; }
--keep class com.mobilelinux.service.** { *; }
+-keep class com.anlix.shell.runtime.** { *; }
+-keep class com.anlix.shell.terminal.** { *; }
+-keep class com.anlix.shell.service.** { *; }
 
 # Keep terminal session data
--keepclassmembers class com.mobilelinux.terminal.TerminalSession {
+-keepclassmembers class com.anlix.shell.terminal.TerminalSession {
     *;
 }
 

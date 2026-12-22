@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 #  CONDA ENVIRONMENT MANAGER (Mobile-First Minimal Edition)
-#  Optimized for MobileLinux, Termux, and Linux Terminals (~40 cols)
+#  Optimized for AnLix, Termux, and Linux Terminals (~40 cols)
 #
 #  Usage:
 #    ./conda-manager.sh          (Direct run / subshell)
@@ -85,8 +85,8 @@ detect_and_init_conda() {
         echo -e "${C_CYAN}==============================${C_RESET}"
         echo -e "${C_YELLOW}Conda is not installed yet!${C_RESET}"
         echo ""
-        echo "Mobile ARM64 requires Miniforge3"
-        echo "(100% compatible with MobileLinux)."
+        echo "Mobile requires Miniforge3"
+        echo "(100% compatible with AnLix)."
         echo ""
         echo -ne "${C_BOLD}Download & auto-install now? [Y/n]: ${C_RESET}"
         local ans
@@ -100,9 +100,15 @@ detect_and_init_conda() {
                 fi
             else
                 echo ""
-                echo -e "${C_CYAN}Downloading Miniforge3 (ARM64)...${C_RESET}"
+                local arch
+                case "$(uname -m)" in
+                    aarch64|arm64) arch="aarch64" ;;
+                    x86_64|amd64) arch="x86_64" ;;
+                    *) echo -e "${C_RED}Unsupported architecture: $(uname -m)${C_RESET}"; safe_exit 1 ;;
+                esac
+                echo -e "${C_CYAN}Downloading Miniforge3 ($arch)...${C_RESET}"
                 local tmp_installer="$HOME/.miniforge_installer.sh"
-                if curl -fSL -o "$tmp_installer" "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-aarch64.sh" || curl -fSL -o "$tmp_installer" "https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-aarch64.sh"; then
+                if curl -fSL -o "$tmp_installer" "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-$arch.sh" || curl -fSL -o "$tmp_installer" "https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-$arch.sh"; then
                     echo ""
                     echo -e "${C_CYAN}Installing into $HOME/miniforge3...${C_RESET}"
                     bash "$tmp_installer" -b -p "$HOME/miniforge3" -u
@@ -143,6 +149,11 @@ detect_and_init_conda() {
     fi
 }
 
+ensure_rc_file() {
+    # Create the rc file if missing so later sed/cat edits cannot fail.
+    [ -f "$1" ] || : > "$1" 2>/dev/null || true
+}
+
 detect_rc_file() {
     if [ -f "$HOME/.bashrc" ]; then
         echo "$HOME/.bashrc"
@@ -161,13 +172,13 @@ get_current_default_env() {
     fi
 
     local env
-    env=$(awk '/# >>> conda-manager default-env >>>/{flag=1; next} /# <<< conda-manager default-env <<</{flag=0} flag && /^[[:space:]]*conda[[:space:]]+activate/{print $3}' "$rc_file" | head -n 1)
+    env=$(awk '/# >>> conda-manager default-env >>>/{flag=1; next} /# <<< conda-manager default-env <<</{flag=0} flag && /^[[:space:]]*conda[[:space:]]+activate[[:space:]]+/{sub(/^[[:space:]]*conda[[:space:]]+activate[[:space:]]+/, ""); gsub(/^"|"$/, ""); print}' "$rc_file" | head -n 1)
     if [ -n "$env" ]; then
         echo "$env"
         return
     fi
 
-    env=$(grep -E "^[[:space:]]*conda[[:space:]]+activate[[:space:]]+" "$rc_file" | grep -v '^[[:space:]]*#' | awk '{print $3}' | tail -n 1)
+    env=$(grep -E "^[[:space:]]*conda[[:space:]]+activate[[:space:]]+" "$rc_file" | grep -v '^[[:space:]]*#' | sed -E 's/^[[:space:]]*conda[[:space:]]+activate[[:space:]]+//; s/^"//; s/"$//' | tail -n 1)
     if [ -n "$env" ]; then
         echo "$env"
         return
@@ -199,9 +210,12 @@ refresh_environments() {
         [[ "$line" =~ \* ]] && is_act=1
 
         local clean_line="${line/\*/}"
+        clean_line="${clean_line#"${clean_line%%[![:space:]]*}"}"
         local name path
-        name=$(echo "$clean_line" | awk '{print $1}')
-        path=$(echo "$clean_line" | awk '{print $NF}')
+        name="${clean_line%%[[:space:]]*}"
+        path="${clean_line#"$name"}"
+        path="${path#"${path%%[![:space:]]*}"}"
+        [ -z "$path" ] && path="$name"
 
         if [ "$name" = "$path" ]; then
             name="[$(basename "$path")]"
@@ -491,6 +505,7 @@ action_set_default_env() {
     local target_env="${ENV_NAMES[$SELECTED_INDEX]}"
 
     echo ""
+    ensure_rc_file "$rc_file"
     sed -i '/# >>> conda-manager default-env >>>/,/# <<< conda-manager default-env <<</d' "$rc_file"
     sed -i '/^[[:space:]]*conda[[:space:]]\+activate.*# CONDA_DEFAULT_ENV/d' "$rc_file"
 
@@ -498,7 +513,7 @@ action_set_default_env() {
         cat << BLOCK >> "$rc_file"
 
 # >>> conda-manager default-env >>>
-conda activate $target_env
+conda activate "$target_env"
 # <<< conda-manager default-env <<<
 BLOCK
     fi
@@ -610,11 +625,12 @@ action_create_env() {
         if [[ "$set_def" =~ ^[yY] ]]; then
             local rc_file
             rc_file=$(detect_rc_file)
+            ensure_rc_file "$rc_file"
             sed -i '/# >>> conda-manager default-env >>>/,/# <<< conda-manager default-env <<</d' "$rc_file"
             cat << BLOCK >> "$rc_file"
 
 # >>> conda-manager default-env >>>
-conda activate $env_name
+conda activate "$env_name"
 # <<< conda-manager default-env <<<
 BLOCK
             cat -s "$rc_file" > "$rc_file.tmp" && mv "$rc_file.tmp" "$rc_file"
@@ -710,6 +726,7 @@ action_delete_env() {
         local cur_default
         cur_default=$(get_current_default_env "$rc_file")
         if [ "$cur_default" = "$target_env" ]; then
+            ensure_rc_file "$rc_file"
             sed -i '/# >>> conda-manager default-env >>>/,/# <<< conda-manager default-env <<</d' "$rc_file"
             cat -s "$rc_file" > "$rc_file.tmp" && mv "$rc_file.tmp" "$rc_file"
             echo -e "${C_GREEN}Reset default startup back to 'base'.${C_RESET}"
@@ -764,6 +781,7 @@ action_install_shortcut() {
     local ans
     read -r ans
     if [[ ! "$ans" =~ ^[nN] ]]; then
+        ensure_rc_file "$rc_file"
         sed -i '/alias cman=/d' "$rc_file"
         echo "alias cman=\"source '$script_path'\"" >> "$rc_file"
         echo ""

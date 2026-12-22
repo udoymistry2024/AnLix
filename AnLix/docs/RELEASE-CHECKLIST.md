@@ -16,10 +16,10 @@ package identity are intact.
 ## Signed build
 
 ```bash
-export ML_KEYSTORE_PATH=/secure/path/mobilelinux-release.jks
-export ML_KEYSTORE_PASSWORD='...'
-export ML_KEY_PASSWORD='...'
-export ML_KEY_ALIAS=mobilelinux          # existing 2.0 upload key, not rotated
+export ANLIX_KEYSTORE_PATH=/secure/path/anlix-release.jks
+export ANLIX_KEYSTORE_PASSWORD='...'
+export ANLIX_KEY_PASSWORD='...'
+export ANLIX_KEY_ALIAS=anlix          # existing 2.0 upload key, not rotated
 ./gradlew :app:assembleRelease :app:bundleRelease
 ```
 
@@ -62,7 +62,7 @@ matching the existing 2.0 upload key.
       text wraps correctly afterwards.
 - [ ] Start VNC and Jupyter; confirm inside Ubuntu with
       `ss -tlnp | grep -E '5901|8888'` that both bind `127.0.0.1` only.
-- [ ] Install a `.mle` extension without permissions; `executeLinuxCommand`
+- [ ] Install a `.alx` extension without permissions; `executeLinuxCommand`
       is rejected. Install an archive containing `../evil`; import is rejected.
 - [ ] Edit a file in Code IDE, switch tabs, background the app, kill the app;
       reopen and confirm the draft is restored.
@@ -72,8 +72,8 @@ matching the existing 2.0 upload key.
 - [ ] Reboot the device; boot restore recreates sessions if enabled.
 - [ ] Export a workspace, uninstall, reinstall, and import it via
       Settings → Import files.
-- [ ] Legacy migration: with an existing app-scoped `MobileLinux/` workspace,
+- [ ] Legacy migration: with an existing app-scoped `AnLix/` workspace,
       launch AnLix and confirm it appears as `AnLix/` without data loss.
 - [ ] Notification title reads **AnLix**.
-- [ ] Old MobileLinux app remains installed until AnLix export/import is
+- [ ] Old AnLix app remains installed until AnLix export/import is
       verified; then uninstall it.

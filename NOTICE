@@ -1,0 +1,11 @@
+AnLix — Authentic Ubuntu 24.04 LTS (ARM64) Linux Workstation for Android
+Copyright 2026 Udoy Mistry
+
+AnLix was created by Udoy Mistry. This project is the original work of its
+creator; any derivative work must retain this NOTICE file and the
+attribution above, as required by Section 4(d) of the Apache License 2.0.
+
+Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
+
+Terminal emulator components are inspired by Termux (Apache 2.0).
+Ubuntu is a trademark of Canonical Ltd. Android is a trademark of Google LLC.

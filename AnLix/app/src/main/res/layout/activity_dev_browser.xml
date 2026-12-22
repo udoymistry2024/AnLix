@@ -71,6 +71,7 @@
                 android:singleLine="true"
                 android:maxLines="1"
                 android:inputType="textUri"
+                android:selectAllOnFocus="true"
                 android:imeOptions="actionGo" />
 
             <ImageButton
@@ -96,8 +97,11 @@
 
             <TextView
                 android:id="@+id/tv_tab_count"
-                android:layout_width="22dp"
+                android:layout_width="wrap_content"
                 android:layout_height="22dp"
+                android:minWidth="22dp"
+                android:paddingStart="5dp"
+                android:paddingEnd="5dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_tab_counter"
                 android:gravity="center"
@@ -259,6 +263,17 @@
             android:layout_height="match_parent"
             android:background="@color/terminal_bg" />
 
+        <!-- Address-bar suggestions (history + search), shown while typing -->
+        <LinearLayout
+            android:id="@+id/layout_url_suggestions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:orientation="vertical"
+            android:background="@color/toolbar_bg"
+            android:elevation="8dp"
+            android:visibility="gone" />
+
         <!-- Error / Connection State Overlay -->
         <LinearLayout
             android:id="@+id/layout_browser_error"
@@ -309,6 +324,13 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- DevTools panel dock (native panel added by DevBrowserActivity) -->
+    <FrameLayout
+        android:id="@+id/devtools_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
     <!-- Tab Switcher Overlay (Full Screen Multi-Tab Grid) -->
     <LinearLayout
         android:id="@+id/layout_tab_switcher"
@@ -330,58 +352,53 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp">
 
+            <!-- Balanced thirds: New Tab / Close All / Done, no title label -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_new_tab"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="New Tab"
-                android:textColor="@color/accent_green"
-                android:textSize="13sp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                app:icon="@drawable/ic_add_session"
-                app:iconTint="@color/accent_green"
-                app:iconSize="18dp" />
-
-            <TextView
-                android:id="@+id/tv_tab_switcher_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Tabs (1)"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"
                 android:gravity="center"
-                android:singleLine="true"
-                android:ellipsize="end" />
+                android:text="New Tab"
+                android:textColor="@color/accent_green"
+                android:textSize="13sp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                app:icon="@drawable/ic_add_session"
+                app:iconTint="@color/accent_green"
+                app:iconSize="18dp"
+                app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_close_all_tabs"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
                 android:text="Close All"
                 android:textColor="@color/accent_red"
                 android:textSize="13sp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 app:icon="@drawable/ic_trash"
                 app:iconTint="@color/accent_red"
                 app:iconSize="16dp"
-                android:layout_marginEnd="2dp" />
+                app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_close_tab_switcher"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
                 android:text="Done"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp" />
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp" />
         </LinearLayout>
 
         <View

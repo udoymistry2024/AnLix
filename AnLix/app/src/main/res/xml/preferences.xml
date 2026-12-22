@@ -80,9 +80,14 @@
             android:defaultValue="false" />
 
         <Preference
+            android:key="pref_share_debug_log"
+            android:title="Share debug log"
+            android:summary="Send crash, exit and install logs for support" />
+
+        <Preference
             android:key="pref_debug_log"
             android:title="Save debug log"
-            android:summary="Write AnLix's own event log into the AnLix folder" />
+            android:summary="Write the full debug report into the AnLix folder" />
 
         <SwitchPreferenceCompat
             android:key="pref_root_mode"
@@ -108,20 +113,85 @@
 
     </PreferenceCategory>
 
+    <!-- Muse Bridge -->
+    <PreferenceCategory
+        android:title="Muse Bridge"
+        android:key="category_claude_bridge">
+
+        <SwitchPreferenceCompat
+            android:key="pref_claude_bridge"
+            android:title="Muse Bridge (SSH)"
+            android:summary="Off — Muse cannot connect"
+            android:defaultValue="false" />
+
+        <Preference
+            android:key="pref_claude_bridge_status"
+            android:title="Bridge status"
+            android:summary="Stopped" />
+
+        <Preference
+            android:key="pref_claude_bridge_copy"
+            android:title="Copy connect command"
+            android:summary="Available once the bridge is running" />
+
+        <Preference
+            android:key="pref_claude_bridge_keys"
+            android:title="Authorized keys"
+            android:summary="Keys that may log in as ubuntu (key-only, no password). Tap to remove." />
+
+        <Preference
+            android:key="pref_claude_bridge_add_key"
+            android:title="Add a public key"
+            android:summary="Paste your Muse's SSH public key to let it connect" />
+
+        <Preference
+            android:key="pref_claude_bridge_warning"
+            android:title="Safety"
+            android:summary="Only add your own Muse's public key. Anyone whose key is listed here gets full access to the Ubuntu system inside AnLix on this phone — never add a stranger's key, and never paste a private key. Key-only login, no password, no root. With Tailscale on this phone the bridge listens only on your tailnet. Without Tailscale it listens on every network (Wi-Fi/LAN). Keeping it on uses extra battery." />
+
+        <PreferenceScreen
+            android:key="pref_claude_bridge_guide_screen"
+            android:title="Connect your Muse — guide"
+            android:summary="Step-by-step: pair your own Muse. No key is built into the app.">
+
+            <Preference
+                android:key="pref_claude_bridge_guide"
+                android:title="How to connect your Muse"
+                android:summary="Loading guide…" />
+
+            <Preference
+                android:key="pref_claude_bridge_guide_safety"
+                android:title="Safety"
+                android:summary="Only add your own Muse's public key. Anyone whose key is listed gets full access to the Ubuntu system inside AnLix on this phone." />
+
+        </PreferenceScreen>
+
+    </PreferenceCategory>
+
     <!-- About -->
     <PreferenceCategory
         android:title="About"
         android:key="category_about">
 
         <Preference
+            android:key="pref_check_updates"
+            android:title="Check for updates"
+            android:summary="See if a newer AnLix release is on GitHub" />
+
+        <Preference
             android:key="pref_version"
             android:title="Version"
-            android:summary="0.0.1" />
+            android:summary="0.1.0" />
 
         <Preference
             android:key="pref_ubuntu_version"
             android:title="Ubuntu Version"
             android:summary="Ubuntu 24.04 LTS (Noble Numbat) ARM64" />
+
+        <Preference
+            android:key="pref_creator"
+            android:title="Created by"
+            android:summary="Udoy Mistry — AnLix is his original work (Apache 2.0, see NOTICE)" />
 
     </PreferenceCategory>
 

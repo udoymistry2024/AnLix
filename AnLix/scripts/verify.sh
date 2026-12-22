@@ -54,7 +54,7 @@ while read -r permission; do
     fi
 done < <(
     grep -rhoE 'Manifest\.permission\.[A-Z_0-9]+' \
-        app/src/main/java/com/mobilelinux/device app/src/main/java/com/mobilelinux/util \
+        app/src/main/java/com/anlix/shell/device app/src/main/java/com/anlix/shell/util \
         | sed 's/Manifest\.permission\.//' | sort -u
 )
 if [ "$missing_permissions" -ne 0 ]; then
@@ -86,8 +86,8 @@ test -f app/src/main/res/drawable/ic_app_logo.png || {
     echo "FAIL: missing drawable/ic_app_logo.png" >&2
     exit 1
 }
-test ! -e app/src/main/res/raw/mobilelinux_logo.svg || {
-    echo "FAIL: legacy res/raw/mobilelinux_logo.svg still exists" >&2
+test ! -e app/src/main/res/raw/anlix_logo.svg || {
+    echo "FAIL: legacy res/raw/anlix_logo.svg still exists" >&2
     exit 1
 }
 
@@ -101,20 +101,20 @@ if grep -rn 'substringAfter("pkg-install-python")' app/src/main; then
     exit 1
 fi
 grep -q 'importlib.util.find_spec' \
-    app/src/main/java/com/mobilelinux/model/PackageRepository.kt || {
+    app/src/main/java/com/anlix/shell/model/PackageRepository.kt || {
     echo "FAIL: batch package check no longer uses find_spec" >&2
     exit 1
 }
 grep -q 'getManualInstallCommand' \
-    app/src/main/java/com/mobilelinux/model/PackageRepository.kt || {
+    app/src/main/java/com/anlix/shell/model/PackageRepository.kt || {
     echo "FAIL: manual install command helper is missing" >&2
     exit 1
 }
-grep -q 'ensure-node' app/src/main/java/com/mobilelinux/runtime/UbuntuRuntime.kt || {
+grep -q 'ensure-node' app/src/main/java/com/anlix/shell/runtime/UbuntuRuntime.kt || {
     echo "FAIL: ensure-node wrapper is missing" >&2
     exit 1
 }
-grep -q -- '--ignore-installed' app/src/main/java/com/mobilelinux/runtime/UbuntuRuntime.kt || {
+grep -q -- '--ignore-installed' app/src/main/java/com/anlix/shell/runtime/UbuntuRuntime.kt || {
     echo "FAIL: pip installer must retry when apt owns a Python package without a RECORD file" >&2
     exit 1
 }
@@ -123,29 +123,29 @@ test -f app/src/main/assets/scripts/desktop-mode.js || {
     exit 1
 }
 grep -q 'addDocumentStartJavaScript' \
-    app/src/main/java/com/mobilelinux/ui/DevBrowserActivity.kt || {
+    app/src/main/java/com/anlix/shell/ui/DevBrowserActivity.kt || {
     echo "FAIL: desktop-mode document-start script is not wired" >&2
     exit 1
 }
 grep -q 'getDefaultUserAgent' \
-    app/src/main/java/com/mobilelinux/ui/DevBrowserActivity.kt || {
+    app/src/main/java/com/anlix/shell/ui/DevBrowserActivity.kt || {
     echo "FAIL: default user agent is not captured explicitly" >&2
     exit 1
 }
-grep -q 'policy-rc.d' app/src/main/java/com/mobilelinux/runtime/UbuntuRuntime.kt || {
+grep -q 'policy-rc.d' app/src/main/java/com/anlix/shell/runtime/UbuntuRuntime.kt || {
     echo "FAIL: the runtime must install policy-rc.d" >&2
     exit 1
 }
 
 echo "[7/9] Checking for stale brand strings"
-if grep -rniE 'mobilelinux' \
+if grep -rniE 'anlix' \
     app/src/main/res \
     app/src/main/assets/scripts \
     app/src/main/assets/editor \
-    | grep -v 'com\.mobilelinux' | grep -q .; then
-    echo "FAIL: legacy MobileLinux brand string found in user-visible files" >&2
-    grep -rniE 'mobilelinux' app/src/main/res app/src/main/assets/scripts app/src/main/assets/editor \
-        | grep -v 'com\.mobilelinux' >&2 || true
+    | grep -v 'com\.anlix' | grep -q .; then
+    echo "FAIL: legacy AnLix brand string found in user-visible files" >&2
+    grep -rniE 'anlix' app/src/main/res app/src/main/assets/scripts app/src/main/assets/editor \
+        | grep -v 'com\.anlix' >&2 || true
     exit 1
 fi
 # Uppercase wire/env tokens (ANLIX-REQ, ANLIX_SESSION, ANLIXCHK) are machine protocol,
@@ -201,8 +201,8 @@ for affordance in tv_row_percent btn_row_copy; do
     }
 done
 # A log shown as raw pip repaint noise buries the failure reason under "14.4/14.4 MB 2.7".
-for wired in app/src/main/java/com/mobilelinux/ui/PackageQueueActivity.kt \
-             app/src/main/java/com/mobilelinux/service/PackageInstallationManager.kt; do
+for wired in app/src/main/java/com/anlix/shell/ui/PackageQueueActivity.kt \
+             app/src/main/java/com/anlix/shell/service/PackageInstallationManager.kt; do
     grep -q 'InstallLogFormat' "$wired" || {
         echo "FAIL: $(basename "$wired") handles installer logs without cleaning them" >&2
         exit 1

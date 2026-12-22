@@ -3,5 +3,13 @@
     <cloud-backup>
         <exclude domain="file" path="ubuntu-rootfs/" />
         <exclude domain="file" path="binaries/" />
+        <exclude domain="file" path="scripts/" />
     </cloud-backup>
+    <!-- Device-to-device transfer must not carry the rootfs/binaries/scripts
+         either; without this block Android 12+ would copy them wholesale. -->
+    <device-transfer>
+        <exclude domain="file" path="ubuntu-rootfs/" />
+        <exclude domain="file" path="binaries/" />
+        <exclude domain="file" path="scripts/" />
+    </device-transfer>
 </data-extraction-rules>

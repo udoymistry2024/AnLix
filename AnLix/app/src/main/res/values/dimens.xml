@@ -2,4 +2,23 @@
 <resources>
     <!-- Toolbar icon touch padding (uniform, matches Material guidelines ~12dp) -->
     <dimen name="toolbar_icon_padding">10dp</dimen>
+
+    <!-- Setup v3, compact heights (default: fits 360x640dp without scrolling).
+         Taller screens override these in values-h700dp. -->
+    <dimen name="setup_title_size">26sp</dimen>
+    <dimen name="setup_step_title_size">22sp</dimen>
+    <dimen name="setup_percent_size">30sp</dimen>
+    <dimen name="setup_ring_size">124dp</dimen>
+    <dimen name="setup_badge_size">38dp</dimen>
+    <dimen name="setup_icon_tile_size">32dp</dimen>
+    <dimen name="setup_row_min_height">56dp</dimen>
+    <dimen name="setup_step_row_min_height">52dp</dimen>
+    <dimen name="setup_installed_row_min_height">46dp</dimen>
+    <dimen name="setup_explore_row_min_height">44dp</dimen>
+    <dimen name="setup_cta_height">52dp</dimen>
+    <dimen name="setup_summary_padding">8dp</dimen>
+    <dimen name="setup_gap_base">2dp</dimen>
+    <dimen name="setup_row_title_size">14.5sp</dimen>
+    <dimen name="setup_row_sub_size">12.5sp</dimen>
+    <dimen name="setup_row_padding_v">4dp</dimen>
 </resources>

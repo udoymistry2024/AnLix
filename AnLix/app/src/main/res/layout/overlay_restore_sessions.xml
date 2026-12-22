@@ -27,10 +27,15 @@
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="26dp"
+            android:paddingTop="10dp"
             android:paddingBottom="12dp">
 
-            <!-- Compact hero -->
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/setup_gap_base"
+                android:layout_weight="1" />
+
+            <!-- Zone: hero -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="122dp">
@@ -54,7 +59,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:fontFamily="@font/inter_bold"
+                android:fontFamily="sans-serif"
+                android:textStyle="bold"
                 android:letterSpacing="-0.02"
                 android:text="Welcome back"
                 android:textColor="@color/text_primary"
@@ -65,12 +71,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:fontFamily="@font/inter_regular"
+                android:fontFamily="sans-serif"
                 android:lineSpacingExtra="3dp"
                 android:textColor="@color/setup_text_muted"
                 android:textSize="12sp"
                 tools:text="3 shells were running when AnLix last exited." />
 
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/setup_gap_base"
+                android:layout_weight="1" />
+
+            <!-- Zone: previous shells -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -82,7 +94,8 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/inter_bold"
+                    android:fontFamily="sans-serif"
+                    android:textStyle="bold"
                     android:letterSpacing="0.08"
                     android:text="PREVIOUS SHELLS"
                     android:textColor="@color/setup_text_muted"
@@ -101,11 +114,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:fontFamily="@font/inter_regular"
+                android:fontFamily="sans-serif"
                 android:lineSpacingExtra="2dp"
                 android:text="Restoring recreates each shell with the same name and starting folder. Scrollback is not preserved."
                 android:textColor="@color/text_hint"
                 android:textSize="11sp" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/setup_gap_base"
+                android:layout_weight="2" />
 
         </LinearLayout>
 
@@ -128,7 +146,8 @@
             android:background="@drawable/bg_setup_action_chip"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/inter_bold"
+            android:fontFamily="sans-serif"
+            android:textStyle="bold"
             android:gravity="center"
             android:paddingStart="18dp"
             android:paddingEnd="18dp"
@@ -143,7 +162,8 @@
             android:layout_height="52dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:fontFamily="@font/inter_bold"
+            android:fontFamily="sans-serif"
+            android:textStyle="bold"
             app:icon="@drawable/ic_terminal"
             app:iconGravity="textStart"
             app:iconPadding="10dp"

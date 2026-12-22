@@ -1,5 +1,5 @@
 # ==============================================================================
-# MobileLinux - Git Ignore Rules
+# AnLix - Git Ignore Rules
 # ==============================================================================
 
 # Built application packages (distribute via GitHub Releases)
@@ -39,3 +39,15 @@ captures/
 *.swp
 *.bak
 scratch/
+
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+google-services.json
+credentials.env
+credentials.ps1

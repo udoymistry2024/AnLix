@@ -4,9 +4,7 @@
 
 একটি অ্যান্ড্রয়েড অ্যাপ্লিকেশন যা আপনার মোবাইল ফোনকে সরাসরি একটি Ubuntu Linux সার্ভারে পরিণত করে।
 
-> **Version 2.0.0** — new application ID `com.anlix.shell`, ARM64-only. The 2.0
-> upload key is reused; the previous package was `com.mobilelinux.shell`.
-> Migrating from MobileLinux? See [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md).
+> **Version 0.0.1** — application ID `com.anlix.shell`, ARM64-only.
 
 ---
 
@@ -43,9 +41,9 @@
 - ⌨️ **40+ extra keys** — Ctrl, Alt, Tab, arrows, symbols
 - 🧠 **UTF-8 correct terminal** — incremental decoder (Bangla/CJK/emoji survive chunk boundaries), wide-character cells, combining marks, IME composition without double input
 - 🔋 **Background persistence** — foreground service + scoped wake lock; sessions and shell history are restored after a restart
-- 🧩 **Code IDE** — Ace editor with `.mle` extensions, permission-gated JS bridge, autosave/draft recovery
+- 🧩 **Code IDE** — Ace editor with `.alx` extensions, permission-gated JS bridge, autosave/draft recovery. Extensions share the editor's JS realm — permissions gate the host bridge and editor API, but this is not a full sandbox; only install extensions you trust
 - 🖥️ **XFCE4 desktop + Jupyter** — served on `127.0.0.1` only (5901 / 8888)
-- 📦 **Pre-installed tools** — git, python3, nodejs, tmux, vim; 384-package store
+- 📦 **Pre-installed tools** — git, python3, nodejs, tmux, vim; 391-package store
 - 🎨 **Premium dark theme** — GitHub-inspired color palette
 
 ---
@@ -62,10 +60,10 @@ AnLix/
 │   │   │   ├── fonts/                ← JetBrains Mono
 │   │   │   ├── scripts/              ← setup, launch, sudo wrapper, desktop/Jupyter scripts
 │   │   │   └── ubuntu-rootfs/        ← bundled rootfs tarball + rootfs.sha256
-│   │   ├── java/com/mobilelinux/
+│   │   ├── java/com/anlix/shell/
 │   │   │   ├── runtime/              ← UbuntuRuntime, AssetExtractor, RootDetector, setup repository
 │   │   │   ├── terminal/             ← PTY sessions, VT100 buffer, UTF-8 decoder, width tables, renderer
-│   │   │   ├── ide/                  ← Code IDE + sandboxed .mle extension system
+│   │   │   ├── ide/                  ← Code IDE + permission-gated .alx extension system (shared realm, not a sandbox)
 │   │   │   ├── service/              ← foreground services, package installation manager
 │   │   │   ├── ui/                   ← activities, fragments, setup wizard
 │   │   │   └── util/                 ← storage helper, colors, progress parser
@@ -78,9 +76,8 @@ AnLix/
 └── build.gradle.kts
 ```
 
-The Kotlin namespace (`com.mobilelinux`) keeps its original name as an internal
-identifier and is not user-visible, while the Android project directory is
-`AnLix/`. The legacy `MobileLinux` name is referenced only in migration notes.
+The Kotlin namespace and application ID are both `com.anlix.shell`; the
+Android project directory is `AnLix/`.
 
 ---
 
@@ -90,7 +87,7 @@ identifier and is not user-visible, while the Android project directory is
 
 - JDK 17
 - Android SDK Platform 35 + Build-Tools 35.0.0 (`sdkmanager "platforms;android-35" "build-tools;35.0.0"`)
-- Git LFS (the 164 MB rootfs is stored via LFS)
+- Git LFS (the 157 MB rootfs is stored via LFS)
 
 ### Debug build
 
@@ -106,23 +103,21 @@ Signing credentials are **only** read from environment variables — no keystore
 password is ever committed, and a release build fails fast without them.
 
 ```bash
-export ML_KEYSTORE_PATH=/secure/path/mobilelinux-release.jks
-export ML_KEYSTORE_PASSWORD='...'
-export ML_KEY_PASSWORD='...'
-export ML_KEY_ALIAS=mobilelinux          # optional, defaults to "mobilelinux"
+export ANLIX_KEYSTORE_PATH=/secure/path/anlix-release.jks
+export ANLIX_KEYSTORE_PASSWORD='...'
+export ANLIX_KEY_PASSWORD='...'
+export ANLIX_KEY_ALIAS=anlix          # optional, defaults to "anlix"
 
 ./gradlew :app:assembleRelease :app:bundleRelease
 ```
 
-The existing 2.0 upload key is reused for AnLix — the rebrand does not rotate it.
-Keystore filenames and the `ML_*` variable names keep their original spelling and
-must stay outside the repository.
+Keystore files and the `ANLIX_*` secret values must stay outside the repository.
 
 Key generation (only for a fresh checkout without the existing production key;
 keep the keystore **outside** the repo):
 
 ```bash
-keytool -genkeypair -keystore mobilelinux-release.jks -alias mobilelinux \
+keytool -genkeypair -keystore anlix-release.jks -alias anlix \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
@@ -138,7 +133,7 @@ sha256sum -c rootfs.sha256
 ```
 
 CI (`.github/workflows/android.yml`) runs the same checks and produces signed
-release artifacts when `ML_KEYSTORE_BASE64` and friends are configured as secrets.
+release artifacts when `ANLIX_KEYSTORE_BASE64` and friends are configured as secrets.
 Release steps and the manual ARM64 device checklist are in
 [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
 
@@ -188,8 +183,8 @@ proot --rootfs=/data/user/0/com.anlix.shell/files/ubuntu \
   path, so it cannot be bind-mounted — that is why the two models coexist.
 - Without that grant, AnLix falls back to the app-scoped external `AnLix/`
   directory, so the terminal still works but only sees the app workspace.
-- An existing app-scoped `AnLix/` (or legacy `MobileLinux/`) workspace is
-  migrated once into shared storage the first time access is granted.
+- An existing app-scoped `AnLix/` workspace is migrated once into shared
+  storage the first time access is granted.
 - Setup and Settings show the current state and open the system all-files
   access screen. After a new grant, AnLix recreates open terminal sessions so
   `/sdcard` works immediately; on OEMs that only expose storage to a fresh
@@ -210,12 +205,20 @@ one-line request over the container's IPC channel and the app — hosted by
 
 | Command | What actually happens |
 |---|---|
-| `anlix battery`, `net`, `device`, `storage list` | Reads and prints real state |
+| `anlix battery`, `net`, `device`, `storage list` | Reads and prints real state; battery includes live voltage/current/watt and a charger verdict when the phone exposes current |
 | `anlix notify <title> <body>`, `vibrate <ms>` | Performs the action |
 | `anlix volume get\|set\|mute`, `brightness get\|set` | Performs the action (grants permitting) |
 | `anlix wallpaper <path>` | Sets wallpaper from a file under `/sdcard` |
 | `anlix bluetooth on`, `open <panel>` | Real system dialog / settings panel |
 | `anlix wifi on\|off`, `data`, `airplane`, `bluetooth off` | Opens the system panel and says why |
+| `anlix torch on\|off\|toggle` | Flashlight; `setTorchMode` needs no camera permission |
+| `anlix camera info`, `camera photo <path>` | Camera list; photo capture (camera permission, on use) |
+| `anlix clipboard get\|set`, `toast`, `share`, `tts` | Clipboard, toast, share sheet, speech |
+| `anlix location`, `sensor list\|read`, `telephony` | Location (permission), sensors, SIM/operator |
+| `anlix wifi info\|scan` | Connection detail, nearby networks (scan throttling applies) |
+| `anlix media scan\|play\|pause\|stop`, `record`, `download`, `ir info` | Media, mic recording (permission), downloads, IR capability |
+| `anlix serial list\|open\|monitor\|read\|send\|close` | USB-serial board on OTG (CP210x, CH340/CH9102, FTDI, CDC-ACM) via Android USB host; session + buffer persist between commands |
+| `anlix flash esp32\|esp8266 <bin> [offset]`, `flash arduino <hex>` | ROM-bootloader flashing for ESP32 family/ESP8266 (MD5-verified) and Uno/Nano (STK500v1); Mega/Leonardo not yet |
 
 Android 10+ made `setWifiEnabled()` a no-op for ordinary apps, cellular-data
 writes are `@SystemApi`, and airplane mode needs `WRITE_SECURE_SETTINGS`. Those
@@ -225,8 +228,29 @@ android.permission.WRITE_SECURE_SETTINGS`), Settings → *Elevated radio toggles
 turns the same commands into real toggles. Nothing is bundled from Shizuku, and
 `anlix wifi on` is a no-op claim-free path either way.
 
-Flashlight/torch is deliberately absent: it would require the camera permission,
-which AnLix refuses to request.
+Torch needs no permission at all: Android's `CameraManager.setTorchMode` is
+permission-free, only image capture needs CAMERA. Camera, location and
+microphone permissions are requested only by the one command that uses them
+(`camera photo`, `location`, `record`); a missing grant opens the permission
+screen instead of failing silently. Clipboard *reads* are restricted by
+Android 10+ to the focused app, so `clipboard get` from a background/SSH
+session may be blocked by the system and says so.
+
+USB serial/flashing notes: compile in Ubuntu (Libraries has Arduino CLI +
+ESP32/ESP8266/AVR cores, esptool and PlatformIO as one-click entries), then
+flash through `anlix flash`, because the guest has no `/dev/ttyUSB`. USB
+permission is requested only when a command opens a board; boards matching
+the manifest device filter are offered to AnLix on attach. Native-USB
+ESP32-S3/C3 boards may need BOOT held during reset; classic ESP32 DevKit
+(CP210x/CH340) auto-reset is the primary path. `anlix battery` watts are
+battery-side (volts x amps into the cell), so they read a little below a
+charger's printed rating, and phones that expose no live current say so
+instead of inventing a number.
+
+Intentionally not implemented: SMS/call-log/contacts access, fingerprint and
+keystore signing, notification-listener reading of other apps, NFC and IR
+transmit, job scheduling (cron inside Ubuntu covers it) — sensitive or niche
+capabilities a development environment does not need by default.
 
 ### Ubuntu Parity
 The stock `ubuntu-24.04-arm64-minimal` tarball has no editor, no `less`, no
@@ -246,10 +270,23 @@ existing rootfs upgrades without a reinstall. **Settings → System check** runs
 the same probe the bootstrap uses to verify the result.
 
 ### Network Services
-- TigerVNC/XFCE4: `-localhost`, `127.0.0.1:5901`, `SecurityTypes None`
-  (loopback only, by design — no password).
+- TigerVNC/XFCE4: `-localhost`, `127.0.0.1:5901`, `SecurityTypes VncAuth`
+  with an app-generated password (`/etc/anlix/vnc-password`, owner-only).
+  Loopback alone is not private on Android — any app can connect to
+  `127.0.0.1` — so the desktop fails closed: if the password file cannot be
+  created, it does not start.
 - JupyterLab/Notebook: `ServerApp.ip = 127.0.0.1`, port `8888`, XSRF protection
-  enabled; no network exposure.
+  enabled, and an app-generated access token (`/etc/anlix/jupyter-token`;
+  the Jupyter config files embedding it are owner-only). No network exposure.
+
+### Permissions & privacy
+Permissions exist only for user-triggered features: the `anlix` device bridge
+(`READ_PHONE_STATE` for SIM/cellular state, Bluetooth, Wi-Fi state,
+notifications, vibration, volume/brightness/wallpaper), optional all-files
+access for `/sdcard`, and boot/battery exemptions for background sessions.
+The Dev Browser keeps local browsing history (credential-like query
+parameters stripped) and only the Jupyter origin / local files may use the
+system clipboard through it. See [docs/privacy-policy.html](docs/privacy-policy.html).
 
 ### Session Architecture
 ```
@@ -270,16 +307,6 @@ LinuxService (Foreground)
   + stopWithTask=false
   + session metadata persisted → restore prompt on relaunch
 ```
-
----
-
-## Migration from MobileLinux
-
-AnLix 2.0 is a new application ID (`com.anlix.shell`), so it installs alongside
-the old MobileLinux app instead of updating it. The old app's data — including
-the 1.x signing key that was exposed in the repository — is not reused. Export
-your workspace from the old app, install AnLix, complete setup, and import the
-files. Full steps: [docs/MIGRATION-2.0.md](docs/MIGRATION-2.0.md).
 
 ---
 

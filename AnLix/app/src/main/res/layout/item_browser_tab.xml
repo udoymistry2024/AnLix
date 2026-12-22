@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_tab_container"
     android:layout_width="match_parent"
-    android:layout_height="130dp"
+    android:layout_height="196dp"
     android:layout_margin="5dp"
     android:orientation="vertical"
     android:background="@drawable/bg_tab_card_inactive"
@@ -60,23 +60,25 @@
         android:layout_marginTop="6dp"
         android:layout_marginBottom="6dp" />
 
-    <!-- Tab Body / URL Preview -->
-    <LinearLayout
+    <!-- Graphical page preview, like Chrome's tab cards -->
+    <ImageView
+        android:id="@+id/iv_tab_preview"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:orientation="vertical"
-        android:gravity="center_vertical">
+        android:background="#FF161B22"
+        android:scaleType="centerCrop"
+        android:contentDescription="Page preview" />
 
-        <TextView
-            android:id="@+id/tv_tab_url"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="https://www.google.com"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp"
-            android:maxLines="3"
-            android:ellipsize="end" />
-    </LinearLayout>
+    <TextView
+        android:id="@+id/tv_tab_url"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="https://www.google.com"
+        android:textColor="@color/text_secondary"
+        android:textSize="11sp"
+        android:singleLine="true"
+        android:ellipsize="end" />
 
 </LinearLayout>

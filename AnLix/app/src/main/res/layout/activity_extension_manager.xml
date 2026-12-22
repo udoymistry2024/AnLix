@@ -265,6 +265,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:fontFamily="@font/inter_bold"
+                android:id="@+id/tv_empty_title"
                 android:text="No Extensions Installed"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp" />
@@ -276,7 +277,8 @@
                 android:gravity="center"
                 android:fontFamily="@font/inter_regular"
                 android:lineSpacingExtra="2dp"
-                android:text="Install custom language tools, formatters, and snippets from device storage (.mle or .zip)."
+                android:id="@+id/tv_empty_subtitle"
+                android:text="Install custom language tools, formatters, and snippets from device storage (.alx or .zip)."
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -292,7 +294,7 @@
                 android:insetBottom="0dp"
                 android:paddingStart="20dp"
                 android:paddingEnd="22dp"
-                android:text="Import Extension (.mle / .zip)"
+                android:text="Import Extension (.alx / .zip)"
                 android:textAllCaps="false"
                 android:textColor="@color/colorOnPrimary"
                 android:textSize="13sp"
